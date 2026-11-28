@@ -7,13 +7,13 @@ import { arrives, block, cone, drum, paint } from '../../kit/geometry';
 import type { Materials } from '../../kit/materials';
 import type { Site } from '../../map/geography';
 import { between, type Rng } from '../../math/rng';
-import { FIRELIGHT, banner, curtain, finish, ground, hall, hipRoof, lit, pine, planked, spire, stone, tiled, type Holdfast, type Parts } from './kit';
+import { banner, crag, curtain, finish, ground, hall, house, leafy, lit, pine, planked, spire, stone, type Holdfast, type Parts } from './kit';
 
 /** Winterfell: two rings of granite wall, a keep, and a godswood with its heart tree. */
 export function winterfell(site: Site, materials: Materials, rng: Rng): Holdfast {
-  const granite = 0x8d9194;
-  const dark = 0x6c7074;
-  const slate = 0x3d4853;
+  const granite = 0xa9adaf;
+  const dark = 0x8b8f93;
+  const slate = 0x46515c;
   const R = 0.56;
   const south = Math.PI / 2;
   const parts: Parts = [ground(0, 0, R * 0.97, 0xc3cbcf, 0)];
@@ -56,6 +56,18 @@ export function winterfell(site: Site, materials: Materials, rng: Rng): Holdfast
   parts.push(...spire(0.135, 0.07, 0.062, 0.21, dark, { crenels: true }, { at: 1.65, tiers: 2, slits: true }));
   parts.push(...spire(-0.135, 0.1, 0.034, 0.42, granite, { roof: slate, pitch: 3.2 }, { at: 1.85, tiers: 3, windows: true }));
 
+  // Stables, kennels and the smithy, built of timber against the inside of the outer wall.
+  for (const [angle, w, d] of [
+    [2.5, 0.1, 0.045],
+    [3.3, 0.085, 0.04],
+    [4.15, 0.075, 0.045],
+    [5.6, 0.09, 0.04],
+    [0.35, 0.08, 0.045],
+  ] as const) {
+    const out = R * 0.69;
+    parts.push(house(Math.cos(angle) * out, Math.sin(angle) * out, w, d, 0.04, -(angle + Math.PI / 2), 0x5a4431, 0x39424b, 1.9 + angle * 0.05, { base: 0.012, timber: true }));
+  }
+
   // The glass gardens, warmed by the hot springs: a low house glowing green.
   parts.push(arrives(lit(block(0.02, -0.2, 0.1, 0.035, 0.05, 0x5fbf8d)), { at: 2.05, over: 0.3 }));
 
@@ -68,10 +80,13 @@ export function winterfell(site: Site, materials: Materials, rng: Rng): Holdfast
   ];
   grove.forEach(([x, z], i) => parts.push(...pine(x, z, 0.13, 2.05 + i * 0.07)));
   parts.push(arrives(drum(0.185, -0.12, 0.013, 0.08, 0xebe7de, { sides: 6 }), { at: 2.3, over: 0.3 }));
-  const leaves = new THREE.IcosahedronGeometry(0.052, 1);
-  leaves.scale(1, 0.72, 1);
-  leaves.translate(0.185, 0.105, -0.12);
-  parts.push(arrives(paint(leaves, 0xa01d21), { at: 2.4, over: 0.35 }));
+  for (let i = 0; i < 7; i++) {
+    const leaves = new THREE.IcosahedronGeometry(between(rng, 0.02, 0.03), 0);
+    leaves.rotateX(rng() * 3);
+    leaves.rotateY(rng() * 3);
+    leaves.translate(0.185 + between(rng, -0.032, 0.032), 0.092 + between(rng, 0, 0.03), -0.12 + between(rng, -0.032, 0.032));
+    parts.push(arrives(leafy(paint(leaves, i % 2 ? 0xa01d21 : 0x8a161b)), { at: 2.4 + i * 0.03, over: 0.35 }));
+  }
 
   parts.push(...banner(-0.03, -0.03, 0.26, 0.14, 0xe9edf0, 2.5));
   return finish(materials, site, R, parts);
@@ -79,12 +94,12 @@ export function winterfell(site: Site, materials: Materials, rng: Rng): Holdfast
 
 /** King's Landing: a walled city of small roofs, with the Red Keep on its hill and the Great Sept on another. */
 export function kingsLanding(site: Site, materials: Materials, rng: Rng): Holdfast {
-  const redStone = 0xab634d;
-  const paleRed = 0xc68d70;
-  const redRoof = 0x732f28;
-  const sandstone = 0xc0a986;
+  const redStone = 0xb06a53;
+  const paleRed = 0xc9927a;
+  const redRoof = 0x6e2d27;
+  const sandstone = 0xc9b594;
   const R = 0.6;
-  const parts: Parts = [ground(0, 0, R * 0.97, 0x927f64, 0)];
+  const parts: Parts = [ground(0, 0, R * 0.97, 0x9a8769, 0)];
 
   // Aegon's High Hill, toward the bay; Visenya's across the city; Rhaenys's to the north.
   const keep = { x: R * 0.42, z: R * 0.2 };
@@ -101,26 +116,39 @@ export function kingsLanding(site: Site, materials: Materials, rng: Rng): Holdfa
     }
   }
 
-  parts.push(arrives(drum(keep.x, keep.z, 0.2, hill, 0x7f6c55, { topRadius: 0.155, sides: 14 }), { at: 0.35, over: 0.4 }));
-  parts.push(arrives(drum(sept.x, sept.z, 0.135, 0.05, 0x86735a, { topRadius: 0.105, sides: 12 }), { at: 0.4, over: 0.4 }));
-  parts.push(arrives(drum(pit.x, pit.z, 0.12, 0.04, 0x826f57, { topRadius: 0.095, sides: 12 }), { at: 0.45, over: 0.4 }));
+  parts.push(crag(keep.x, keep.z, 0.215, hill, 0x8a7861, 0.35, { plateau: 0.78, seed: 3, sides: 15 }));
+  parts.push(crag(sept.x, sept.z, 0.14, 0.05, 0x8f7d65, 0.4, { plateau: 0.8, seed: 8 }));
+  parts.push(crag(pit.x, pit.z, 0.125, 0.04, 0x86745d, 0.45, { plateau: 0.8, seed: 12 }));
 
-  // Houses, packed between the hills and the wall. They come up in a wave spreading from the centre.
-  for (let i = 0; i < 120; i++) {
-    const angle = rng() * Math.PI * 2;
-    const distance = Math.sqrt(rng()) * R * 0.85;
-    const x = Math.cos(angle) * distance;
-    const z = Math.sin(angle) * distance;
-    if (Math.hypot(x - keep.x, z - keep.z) < 0.215 || Math.hypot(x - sept.x, z - sept.z) < 0.15 || Math.hypot(x - pit.x, z - pit.z) < 0.135) continue;
-    const w = between(rng, 0.028, 0.052);
-    const d = between(rng, 0.028, 0.052);
-    const h = between(rng, 0.022, 0.05);
-    const turn = rng() * Math.PI;
-    const when = 0.55 + (distance / R) * 0.9 + rng() * 0.2;
-    parts.push(arrives(stone(block(x, z, w, h, d, rng() > 0.5 ? 0xd2bd9b : 0xc4aa86, { base: 0.012, turn })), { at: when, over: 0.3 }));
-    parts.push(arrives(tiled(hipRoof(x, z, w * 1.16, d * 1.16, h * 0.72, 0.012 + h, rng() > 0.4 ? 0xa8552f : 0x91452a, turn)), { at: when + 0.12, over: 0.25 }));
-    // Here and there a lamp in a window.
-    if (i % 9 === 0) parts.push(arrives(lit(block(x, z, w * 0.3, h * 0.3, d * 1.04, FIRELIGHT, { base: 0.012 + h * 0.35, turn })), { at: when + 0.1, over: 0.3 }));
+  // The city: houses in rings of streets about the centre, gable to gable,
+  // with lanes between the rings and the hills left clear. They come up in a
+  // wave spreading outward.
+  const plaster = [0xd9c8a8, 0xcdb791, 0xc4aa86, 0xe0d2b6, 0xb99f7c];
+  const clay = [0xa8552f, 0x91452a, 0xb7673a, 0x80402a, 0x9c5e3c];
+  const clear = (x: number, z: number) =>
+    Math.hypot(x - keep.x, z - keep.z) > 0.235 && Math.hypot(x - sept.x, z - sept.z) > 0.16 && Math.hypot(x - pit.x, z - pit.z) > 0.145;
+  for (let street = 0; street < 9; street++) {
+    const out = R * (0.1 + street * 0.089);
+    const count = Math.max(4, Math.floor((2 * Math.PI * out) / 0.062));
+    const offset = rng() * 6;
+    for (let i = 0; i < count; i++) {
+      // Now and then a gap: a square, a lane running out to a gate.
+      if (rng() < 0.1) continue;
+      const angle = offset + (i / count) * Math.PI * 2;
+      const x = Math.cos(angle) * out + between(rng, -0.006, 0.006);
+      const z = Math.sin(angle) * out + between(rng, -0.006, 0.006);
+      if (!clear(x, z)) continue;
+      const w = between(rng, 0.036, 0.056);
+      const d = between(rng, 0.026, 0.036);
+      const h = between(rng, 0.022, 0.046);
+      const when = 0.55 + (out / R) * 0.9 + rng() * 0.2;
+      const walls = plaster[Math.floor(rng() * plaster.length)] as number;
+      const roof = clay[Math.floor(rng() * clay.length)] as number;
+      // Long side to the street, with a little waywardness.
+      parts.push(house(x, z, w, d, h, -(angle + Math.PI / 2) + between(rng, -0.12, 0.12), walls, roof, when, { base: 0.012, hipped: rng() < 0.18 }));
+      // Here and there a lamp in a window.
+      if (i % 7 === 0) parts.push(arrives(lit(block(x, z, 0.008, h * 0.3, 0.008, 0xffb055, { base: 0.012 + h * 0.4 })), { at: when + 0.1, over: 0.3 }));
+    }
   }
 
   // The Red Keep: a curtain wall with seven drum towers, and Maegor's Holdfast within.
@@ -172,7 +200,7 @@ export function castleBlack(site: Site, materials: Materials, rng: Rng): Holdfas
     [0.02, -0.01, 0.11, 0.085, 0.9],
     [-0.17, -0.07, 0.1, 0.065, 1.3],
   ];
-  halls.forEach(([x, z, w, d, turn], i) => parts.push(...hall(x, z, w, 0.055, d, timber, snow, { at: 0.3 + i * 0.12, turn, timber: true, windows: 2, pitch: 0.75 })));
+  halls.forEach(([x, z, w, d, turn], i) => parts.push(...hall(x, z, w, 0.055, d, timber, snow, { at: 0.3 + i * 0.12, turn, timber: true, windows: 2, pitch: 0.75, snowed: true })));
 
   // The towers: the Lord Commander's, the King's, Hardin's, and the rookery.
   parts.push(...spire(0.13, -0.12, 0.052, 0.22, blackStone, { crenels: true }, { at: 0.8, tiers: 2, slits: true }));

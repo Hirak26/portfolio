@@ -11,6 +11,7 @@ import {
   banner,
   blade,
   broadleaf,
+  crag,
   curtain,
   dome,
   finish,
@@ -26,6 +27,7 @@ import {
   type Holdfast,
   type Parts,
 } from './kit';
+import { Mason } from './mason';
 
 const R = 0.3;
 const WATER = 0x2a5a74;
@@ -343,22 +345,54 @@ export function braavos(site: Site, materials: Materials, rng: Rng): Holdfast {
   const bank = 0x8e9299;
   const parts: Parts = [ground(0, 0, R * 0.97, 0x245169, 0)];
 
-  // The two rocks he stands on, and the quay behind.
-  for (const x of [-0.115, 0.115]) parts.push(arrives(drum(x, 0.13, 0.075, 0.04, 0x464a4f, { topRadius: 0.052, sides: 7 }), { at: 0.2, over: 0.4 }));
+  // The two rocks he stands astride, and the quay behind.
+  for (const x of [-0.115, 0.115]) parts.push(crag(x, 0.13, 0.082, 0.045, 0x50545a, 0.2, { plateau: 0.58, seed: x > 0 ? 4 : 9, sides: 9 }));
   parts.push(arrives(stone(block(0, -0.11, 0.42, 0.02, 0.2, 0x7b7f86)), { at: 0.25, over: 0.35 }));
 
-  // The Titan: stone legs, a bronze body, a raised arm with a broken sword, and fires for eyes.
+  // The Titan. Legs of the living rock, shin and thigh; above them a bronze
+  // war-skirt, a cuirass, a crested helm with fires for eyes, and one arm
+  // raised with a broken sword.
+  const tz = 0.13;
+  const patina = 0x3d5c50;
   for (const side of [-1, 1]) {
-    parts.push(arrives(stone(limb([side * 0.115, 0.04, 0.13], [side * 0.036, 0.22, 0.13], 0.034, 0.028, granite, 7)), { at: 0.55, over: 0.6, base: 0.04 }));
+    parts.push(arrives(stone(limb([side * 0.113, 0.04, tz], [side * 0.072, 0.14, tz], 0.031, 0.026, granite, 10)), { at: 0.55, over: 0.5, base: 0.04 }));
+    parts.push(arrives(stone(limb([side * 0.072, 0.134, tz], [side * 0.032, 0.232, tz], 0.029, 0.035, granite, 10)), { at: 0.8, over: 0.45, base: 0.13 }));
   }
-  parts.push(arrives(drum(0, 0.13, 0.056, 0.055, bronze, { base: 0.205, topRadius: 0.042, sides: 8 }), { at: 1.05, over: 0.4 }));
-  parts.push(arrives(block(0, 0.13, 0.09, 0.105, 0.052, bronze, { base: 0.255 }), { at: 1.25, over: 0.4 }));
-  parts.push(arrives(drum(0, 0.13, 0.023, 0.04, bronze, { base: 0.36, sides: 8 }), { at: 1.5, over: 0.3 }));
-  parts.push(arrives(cone(0, 0.13, 0.027, 0.035, 0x3d5c50, { base: 0.4, sides: 8 }), { at: 1.65, over: 0.3 }));
-  for (const x of [-0.009, 0.009]) parts.push(arrives(lit(block(x, 0.153, 0.007, 0.006, 0.006, 0xfff0a0, { base: 0.378 })), { at: 2.0, over: 0.3 }));
-  parts.push(arrives(limb([0.048, 0.345, 0.13], [0.105, 0.43, 0.14], 0.016, 0.013, bronze, 6), { at: 1.55, over: 0.4, base: 0.34 }));
-  parts.push(arrives(limb([0.105, 0.43, 0.14], [0.115, 0.55, 0.14], 0.007, 0.004, 0x9fa4aa, 4), { at: 1.85, over: 0.4, base: 0.43 }));
-  parts.push(arrives(limb([-0.048, 0.345, 0.13], [-0.085, 0.26, 0.15], 0.016, 0.013, bronze, 6), { at: 1.55, over: 0.4, base: 0.26 }));
+  const cuirass = new Mason()
+    .paint(bronze, 0.82)
+    .band(0, 0, 0.07, 0.2, 0.046, 0.264, 18)
+    .paint(bronze)
+    .band(0, 0, 0.045, 0.258, 0.041, 0.288, 18)
+    .band(0, 0, 0.041, 0.288, 0.059, 0.336, 18)
+    .band(0, 0, 0.059, 0.336, 0.051, 0.36, 18)
+    .band(0, 0, 0.051, 0.36, 0.02, 0.373, 18)
+    .band(0, 0, 0.017, 0.37, 0.016, 0.392, 10)
+    .paint(patina)
+    .band(0, 0, 0.047, 0.256, 0.047, 0.268, 18)
+    .build();
+  // A chest is broader than it is deep.
+  cuirass.scale(1, 1, 0.7);
+  cuirass.translate(0, 0, tz);
+  parts.push(arrives(cuirass, { at: 1.05, over: 0.5, base: 0.2 }));
+  for (const side of [-1, 1]) {
+    const pauldron = new THREE.SphereGeometry(0.021, 10, 7);
+    pauldron.translate(side * 0.057, 0.352, tz);
+    parts.push(arrives(paint(pauldron, patina), { at: 1.4, over: 0.3 }));
+  }
+  const head = new THREE.SphereGeometry(0.025, 12, 9);
+  head.scale(0.9, 1.12, 0.95);
+  head.translate(0, 0.414, tz + 0.002);
+  parts.push(arrives(paint(head, bronze), { at: 1.5, over: 0.3 }));
+  parts.push(arrives(dome(0, tz, 0.0275, 0.414, patina, 1.05), { at: 1.62, over: 0.3 }));
+  parts.push(arrives(new Mason().paint(0x8c2f24).box(0, tz - 0.004, 0.006, 0.026, 0.05, 0.436).build(), { at: 1.72, over: 0.3 }));
+  for (const x of [-0.0095, 0.0095]) parts.push(arrives(lit(block(x, tz + 0.0235, 0.007, 0.005, 0.005, 0xfff0a0, { base: 0.41 })), { at: 2.0, over: 0.3 }));
+  // The sword arm, raised; and the other, fist on hip.
+  parts.push(arrives(limb([0.056, 0.35, tz], [0.1, 0.39, tz + 0.008], 0.017, 0.014, bronze, 8), { at: 1.55, over: 0.35, base: 0.34 }));
+  parts.push(arrives(limb([0.1, 0.388, tz + 0.008], [0.108, 0.456, tz + 0.016], 0.014, 0.011, bronze, 8), { at: 1.7, over: 0.35, base: 0.38 }));
+  parts.push(arrives(new Mason().paint(0x6b6f76).box(0.109, tz + 0.016, 0.034, 0.007, 0.008, 0.456).build(), { at: 1.85, over: 0.3 }));
+  parts.push(arrives(limb([0.109, 0.46, tz + 0.016], [0.118, 0.565, tz + 0.02], 0.0065, 0.0045, 0xaab0b6, 4), { at: 1.9, over: 0.4, base: 0.46 }));
+  parts.push(arrives(limb([-0.056, 0.35, tz], [-0.088, 0.292, tz + 0.016], 0.017, 0.014, bronze, 8), { at: 1.55, over: 0.35, base: 0.29 }));
+  parts.push(arrives(limb([-0.088, 0.294, tz + 0.016], [-0.05, 0.25, tz + 0.03], 0.014, 0.011, bronze, 8), { at: 1.7, over: 0.35, base: 0.25 }));
 
   // The Iron Bank: a colonnade, a windowless hall, and one lit door.
   parts.push(arrives(stone(block(0, -0.13, 0.19, 0.08, 0.09, bank, { base: 0.02 })), { at: 0.6, over: 0.4 }));

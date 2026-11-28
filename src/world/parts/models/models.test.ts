@@ -78,10 +78,10 @@ describe('holdfasts', () => {
     let total = 0;
     for (const id of places) {
       const triangles = (built.get(id) as ReturnType<typeof buildHoldfast>).mesh.geometry.getAttribute('position').count / 3;
-      expect(triangles, id).toBeLessThan(14_000);
+      expect(triangles, id).toBeLessThan(26_000);
       total += triangles;
     }
-    expect(total).toBeLessThan(70_000);
+    expect(total).toBeLessThan(160_000);
   });
 
   it('builds the same model every time', () => {

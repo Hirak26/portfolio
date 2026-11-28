@@ -3,7 +3,8 @@
 // on the WebGL 2 fallback from the same source.
 
 import * as THREE from 'three/webgpu';
-import { attribute, float, max, min, mix, positionLocal, positionView, sin, smoothstep, step, time, uniform, vec2, vec3 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { attribute, float, max, mix, normalLocal, normalView, positionLocal, positionView, sin, smoothstep, step, time, uniform, vec2, vec3 } from 'three/tsl';
 import { createShaderNoise, type ShaderNoise } from './shaderNoise';
 import { oakTexture } from './textures';
 
@@ -84,8 +85,14 @@ export function createMaterials(hall: THREE.Texture | null): Materials {
   };
 }
 
-/** Table units: the height of one course of stone, and the other pattern sizes that follow from it. */
-const COURSE = 0.024;
+/**
+ * Table units: the height of one course of stone, and the other pattern sizes
+ * that follow from it. A tower on the table is forty-odd courses high, as a
+ * real one is; coarser than this and stonework reads as toy bricks.
+ */
+const COURSE = 0.015;
+/** How deep the joints between stones and the laps between slates are cut, as the light sees them. */
+const RELIEF = 0.0007;
 
 function paintedModel(material: THREE.MeshStandardNodeMaterial, noise: ShaderNoise): void {
   const cue = attribute('cue', 'vec4'); // start, duration, base height or travel, 0 growing / 1 lifting
@@ -124,35 +131,98 @@ function paintedModel(material: THREE.MeshStandardNodeMaterial, noise: ShaderNoi
 
   const p = positionLocal;
   const kind = look.x;
+  // (Every vertex of a face is of one kind, so this is exactly 0 or 1.)
   const is = (surface: number) => max(float(0), float(1).sub(kind.sub(surface).abs()));
+  const stonework = is(1);
+  const roofing = is(2);
+  const timber = is(3);
+  const crag = is(5);
+  const leaves = is(6);
 
-  // Coursed stone: a mortar bed under every course, and joints staggered from one course to the next.
-  const row = p.y.div(COURSE);
-  const along = p.x.add(p.z).div(COURSE * 2.1).add(row.floor().mul(0.5));
-  const mortar = min(smoothstep(0.0, 0.16, row.fract()), smoothstep(0.0, 0.1, along.fract()));
-  // Every stone a slightly different tone, read from the noise texture at its own row and column.
-  const stoneTone = noise.fields(vec2(along.floor(), row.floor()), 5.7).r.mul(0.24).add(0.88);
-  const masonry = mortar.mul(0.36).add(0.64).mul(stoneTone);
+  // A coordinate that runs along a wall whichever way the wall faces: the
+  // position measured along the level direction that lies in the surface.
+  // (On a round tower it follows the curve, so joints stand upright all the
+  // way round instead of spiralling.)
+  const level = vec2(normalLocal.z.negate(), normalLocal.x);
+  const along = p.x.mul(level.x).add(p.z.mul(level.y)).div(level.length().max(0.0001));
+  // 1 in a joint, 0 on the face of the stone or slate either side of it; the same from both sides, so nothing jumps.
+  const joint = (t: Node<'float'>, width: number) => smoothstep(1 - width, 1.0, t.fract().sub(0.5).abs().mul(2));
+  const perCell = (n: Node<'float'>) => n.mul(12.9898).sin().mul(43758.5453).fract();
 
-  // Roof tiles: each row shadowed where the row above overlaps it.
-  const tileRow = p.y.div(COURSE * 0.62);
-  const tileAlong = p.x.sub(p.z).div(COURSE * 0.8).add(tileRow.floor().mul(0.5));
-  const tiles = smoothstep(0.0, 0.55, tileRow.fract()).mul(0.3).add(0.7).mul(smoothstep(0.0, 0.14, tileAlong.fract()).mul(0.14).add(0.86));
+  // Coursed ashlar: every course its own height's worth of stones, of its own lengths, set off from the course below.
+  const course = p.y.div(COURSE);
+  const courseId = course.floor();
+  // A pattern finer than the pixels it is drawn with turns to shimmer, so it
+  // fades as a course shrinks toward a pixel's height, from however far or
+  // near, on whatever screen.
+  const close = smoothstep(0.16, 0.5, course.fwidth()).oneMinus();
+  const run = along.div(COURSE * 2.6).add(perCell(courseId).mul(5.0));
+  const mortar = max(joint(course, 0.22), joint(run, 0.1));
 
-  // Planking: dark seams between upright boards.
-  const planks = smoothstep(0.0, 0.14, p.x.add(p.z).div(COURSE * 1.15).fract()).mul(0.32).add(0.68);
+  // Slates in overlapping courses, each a little shadowed where the one above laps it.
+  const lapRow = p.y.div(COURSE * 0.6);
+  const lapRun = along.div(COURSE * 0.8).add(lapRow.floor().mul(0.5));
+  const lapClose = smoothstep(0.16, 0.5, lapRow.fwidth()).oneMinus();
+  const lap = max(joint(lapRow, 0.34), joint(lapRun, 0.12)).mul(lapClose);
 
-  // Patterns this fine turn to shimmer from across the table, so they fade with distance.
-  const distance = positionView.z.negate();
-  const close = smoothstep(4.5, 12.0, distance).oneMinus();
+  // Boards, upright.
+  const board = along.div(COURSE * 1.5);
+  const seam = joint(board, 0.12);
+
+  // One reading of the noise gives every stone, slate or board its own tone.
+  const cell = vec2(
+    stonework.mul(run.floor()).add(roofing.mul(lapRun.floor())).add(timber.mul(board.floor())),
+    stonework.mul(courseId).add(roofing.mul(lapRow.floor())),
+  );
+  const own = noise.fields(cell, 5.7).r;
+
+  // Weather. Broad patches where damp has got in, and streaks where rain has run down.
+  const patches = noise.fields(vec2(p.x.add(p.y.mul(0.31)), p.z.add(p.y.mul(0.47))), 8.0);
+  const streaks = noise.streaks(vec2(along, p.y), 64.0, 7.0).g;
+  // Rock is bedded: bands run level through it.
+  const beds = noise.streaks(vec2(p.x.add(p.z), p.y), 5.0, 58.0).r;
+
+  const ashlar = mortar.mul(0.2).oneMinus().mul(own.mul(0.2).add(0.9));
+  const slates = lap.mul(0.26).oneMinus().mul(own.mul(0.26).add(0.87));
+  const boards = seam.mul(0.34).oneMinus().mul(own.mul(0.26).add(0.87)).mul(streaks.mul(0.2).add(0.9));
+  const bedded = beds.mul(0.34).add(0.8).mul(patches.b.mul(0.3).add(0.85));
+  const mottled = patches.g.mul(0.25).add(noise.fields(vec2(p.x.add(p.y), p.z.sub(p.y)), 46.0).a.mul(0.35)).add(0.7);
+
   const pattern = float(1).sub(
-    is(1).mul(masonry.oneMinus()).add(is(2).mul(tiles.oneMinus())).add(is(3).mul(planks.oneMinus())).mul(close),
+    stonework
+      .mul(ashlar.oneMinus())
+      .add(timber.mul(boards.oneMinus()))
+      .mul(close)
+      .add(roofing.mul(slates.oneMinus()).mul(lapClose))
+      .add(crag.mul(bedded.oneMinus()))
+      .add(leaves.mul(mottled.oneMinus())),
   );
 
-  // Where a wall meets the ground it stands on, a little shadow gathers.
-  const grounded = mix(float(0.66), float(1.0), smoothstep(0.0, 0.07, p.y));
+  // Stone and slate weather; paint, cloth and leaves are left as they are.
+  const weathers = stonework.add(roofing).add(crag.mul(0.6));
+  const stain = patches.r.mul(0.34).add(0.8).mul(float(1).sub(streaks.mul(0.16).mul(close)));
+  const grime = mix(float(1), stain, weathers.min(1));
+  // Moss and damp gather at the foot of stonework and in the lee of its patches.
+  const foot = smoothstep(0.0, 0.06, p.y).oneMinus();
+  const moss = stonework.add(crag).mul(smoothstep(0.62, 0.9, patches.g.mul(0.5).add(foot.mul(0.55)))).mul(0.55);
 
-  material.colorNode = tint.mul(pattern).mul(grounded);
+  const weathered = tint.mul(pattern).mul(grime);
+  material.colorNode = mix(weathered, weathered.mul(vec3(0.6, 0.8, 0.46)), moss);
+
+  // Slate has a sheen that stone and timber lack.
+  material.roughnessNode = float(0.9).sub(roofing.mul(0.26)).sub(is(4).mul(0.4));
+
+  // The joints are cut into the surface, not painted on it: tilt the normal
+  // by the slope of the pattern, so that mortar beds and slate laps catch the
+  // light along one edge and lose it along the other.
+  const relief = stonework.mul(mortar).add(timber.mul(seam).mul(0.6)).mul(close).add(roofing.mul(lap)).mul(-RELIEF);
+  const acrossX = positionView.dFdx();
+  const acrossY = positionView.dFdy();
+  const r1 = acrossY.cross(normalView);
+  const r2 = normalView.cross(acrossX);
+  const det = acrossX.dot(r1);
+  const slope = det.sign().mul(relief.dFdx().mul(r1).add(relief.dFdy().mul(r2)));
+  material.normalNode = det.abs().mul(normalView).sub(slope).normalize();
 
   // Lit windows and flames give off their own light, and never quite hold still.
   const flicker = sin(time.mul(7.3).add(p.x.mul(90)).add(p.z.mul(70))).mul(0.14).add(1);

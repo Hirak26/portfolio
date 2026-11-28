@@ -67,6 +67,9 @@ about 15 seconds; run them one at a time, since several at once time out on this
 
 ## What Hirak judges it on
 
+His review of Stage 3 (2026-11-28): the buildings looked like blocks from a block-building game;
+he wants them to resemble a real fantasy world. The kit was rebuilt in answer (see below).
+
 His review of Stage 2 (2026-11-28): too much empty darkness around the map, and the clarity,
 though good, could go further. The hall was built in
 answer; do not let the surroundings fall back to black.
@@ -91,6 +94,15 @@ floor is 80% for this reason.
 - A model is a list of parts built with `parts/models/kit.ts`, each given a cue with `arrives`,
   and turned into one mesh with `finish`. Do not add separate meshes to a holdfast. Tests in
   `parts/models/models.test.ts` hold every model to a triangle budget and a time limit.
+- Build with the kit's architectural pieces (`spire`, `curtain`, `hall`, `house`, `crag`, `pine`,
+  `broadleaf`) or lay faces with `Mason` (`parts/models/mason.ts`), not with bare `block` and
+  `drum`: stacked boxes and cylinders are what made the first models look like toy bricks.
+  Towers are battered and corbelled, parapets are thin, roofs are gabled and overhang.
+- `finish` bakes corner shading into vertex colours (`shadeCorners`), so ground and walls need
+  enough vertices for it to show: `ground` is cut into rings for this.
+- Stone, slate and timber patterns are drawn in the `painted` shader at true scale (a course is
+  0.015 units) and fade as they approach a pixel in size. Do not enlarge them to make them
+  visible from afar; that is the brick look again.
 - Keep draw calls down: anything that does not move on its own is merged with its neighbours.
 - The hall (`parts/hall.ts`) is a painted backdrop: unlit, with its light baked per vertex.
   Add to it by adding faces to `buildHallShell`, not by adding lit meshes around the table.

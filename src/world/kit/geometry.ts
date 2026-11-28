@@ -35,6 +35,10 @@ export const SURFACE = {
   planks: 3,
   /** Something that gives off light: a window with a fire behind it, a flame, a beacon. */
   lit: 4,
+  /** Living rock: a crag, a cliff, a boulder. */
+  rock: 5,
+  /** Leaves and needles. */
+  foliage: 6,
 } as const;
 
 /** Mark what a part is made of, and (for cloth) how far it sways. Returns the same geometry. */
@@ -162,7 +166,7 @@ export function drum(
   colour: Paint,
   options: { base?: number; topRadius?: number; sides?: number; open?: boolean } = {},
 ): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(options.topRadius ?? radius, radius, height, options.sides ?? 12, 1, options.open ?? false);
+  const g = new THREE.CylinderGeometry(options.topRadius ?? radius, radius, height, options.sides ?? (radius > 0.045 ? 24 : 14), 1, options.open ?? false);
   g.translate(x, (options.base ?? 0) + height / 2, z);
   return paint(g, colour);
 }
@@ -176,7 +180,7 @@ export function cone(
   colour: Paint,
   options: { base?: number; sides?: number } = {},
 ): THREE.BufferGeometry {
-  const g = new THREE.ConeGeometry(radius, height, options.sides ?? 12);
+  const g = new THREE.ConeGeometry(radius, height, options.sides ?? (radius > 0.045 ? 24 : 14));
   g.translate(x, (options.base ?? 0) + height / 2, z);
   return paint(g, colour);
 }
