@@ -24,3 +24,4 @@ photo/
 .vercel/
 *.log
 .DS_Store
+tools/voice/.cache/

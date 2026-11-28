@@ -3,7 +3,7 @@
 //
 //   node scripts/shot.mjs [url] [--name=home] [--width=1440] [--height=900]
 //                         [--wait=3000] [--mobile] [--browser=chrome|edge]
-//                         [--full=9000] [--real] [--hold]
+//                         [--full=9000] [--real] [--hold] [--sound] [--calm]
 //
 // Images land in .shots/<name>.png. Whatever the page logged to its console
 // is printed too, so script errors show up here.
@@ -19,6 +19,10 @@
 // and frame-rate measurements mean nothing on a fast-forwarded virtual clock.
 //
 // --real caps the wait in real time but still captures at the load event.
+//
+// --sound lets the page play audio without being clicked first, as it could
+// after a visitor's click. --calm tells the page the visitor prefers reduced
+// motion.
 //
 // Things learned the hard way on this machine:
 //  - WebGPU only exists on secure origins. The WSL address is plain HTTP, so
@@ -56,6 +60,8 @@ const wait = Number(flag('wait', 3000));
 const full = Number(flag('full', 0));
 const real = flag('real', false) === true;
 const hold = flag('hold', false) === true;
+const sound = flag('sound', false) === true;
+const calm = flag('calm', false) === true;
 const browser = BROWSERS[flag('browser', 'chrome')];
 
 if (!browser || !existsSync(browser)) {
@@ -109,6 +115,8 @@ const result = spawnSync(
         ]
       : []),
     ...(url.startsWith('http://') ? [`--unsafely-treat-insecure-origin-as-secure=${new URL(url).origin}`] : []),
+    ...(sound ? ['--autoplay-policy=no-user-gesture-required'] : []),
+    ...(calm ? ['--force-prefers-reduced-motion'] : []),
     `--window-size=${width},${full || height}`,
     ...(hold ? [] : [real ? `--timeout=${wait}` : `--virtual-time-budget=${wait}`]),
     `--screenshot=${toWindows(outFile)}`,

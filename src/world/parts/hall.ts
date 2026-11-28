@@ -580,7 +580,7 @@ export function createHall(materials: Materials): Part {
     const colours = new Float32Array(at.count * 3);
     for (let i = 0; i < at.count; i++) {
       // 0 at the root, 1 at the tip.
-      const up = (at.getY(i) / radius + 1) / 2;
+      const up = Math.min(1, Math.max(0, (at.getY(i) / radius + 1) / 2));
       const taper = 1 - 0.88 * up ** 1.6;
       const rise = up * height;
       at.setXYZ(i, x + at.getX(i) * taper + leanX * rise * up, y + rise, z + at.getZ(i) * taper + leanZ * rise * up);

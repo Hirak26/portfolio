@@ -1,0 +1,427 @@
+/* The guide: the door where a visitor chooses how to be shown round, and the
+   plate along the bottom of the realm where the Three-Eyed Raven's words
+   appear as he speaks them. */
+
+/* ---- The door ------------------------------------------------------------ */
+
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 42%, rgb(7 5 4 / 0.5), rgb(7 5 4 / 0.9) 70%);
+  animation: gate-open 0.9s ease both;
+}
+
+@keyframes gate-open {
+  from {
+    opacity: 0;
+  }
+}
+
+.gate-card {
+  width: min(34rem, 100%);
+  text-align: center;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.9);
+}
+
+.gate-sigil {
+  width: 4.6rem;
+  height: 4.6rem;
+  color: var(--brass-500);
+  filter: drop-shadow(0 0 1.2rem rgb(184 146 90 / 0.35));
+}
+
+.gate-house {
+  margin: 1.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.gate-name {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-ornate);
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  color: var(--vellum-50);
+}
+
+.gate-plain {
+  margin: 0.9rem auto 0;
+  max-width: 27rem;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  color: var(--vellum-100);
+}
+
+.gate-invitation {
+  margin: 1.9rem auto 0;
+  max-width: 26rem;
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--brass-300);
+}
+
+.gate-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+
+.gate-choice {
+  min-width: 13.5rem;
+  padding: 0.95rem 1.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.gate-choice span {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+.gate-choice:hover span {
+  color: var(--gall-900);
+}
+
+.gate-note {
+  margin: 1.5rem auto 0;
+  max-width: 27rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--vellum-300);
+}
+
+.gate-others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0.8rem;
+  margin: 1.1rem 0 0;
+  color: var(--brass-700);
+}
+
+.gate-others button {
+  padding: 0.2rem 0;
+  border: 0;
+  border-bottom: 1px solid rgb(184 146 90 / 0.5);
+  background: none;
+  color: var(--vellum-100);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.gate-others button:hover {
+  color: var(--brass-300);
+  border-bottom-color: var(--brass-300);
+}
+
+.gate button:focus-visible,
+.guide button:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 3px;
+}
+
+/* While the door is shut, the realm behind it is only a dark hall. */
+.realm[data-gate] .realm-title,
+.realm[data-gate] .realm-foot {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- The caption plate --------------------------------------------------- */
+
+.guide {
+  position: absolute;
+  z-index: 6;
+  /* Over the whole map it sits under the title, clear of the table. */
+  left: clamp(1.25rem, 5.5vw, 5.5rem);
+  bottom: 2.6rem;
+  width: min(31rem, 40vw);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'who controls'
+    'line line'
+    'note note'
+    'stops stops';
+  align-items: center;
+  gap: 0.2rem 1rem;
+  padding: 0.6rem 1rem 0.65rem;
+  border: 1px solid rgb(184 146 90 / 0.45);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(26 19 13 / 0.9), rgb(11 8 6 / 0.94));
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.6),
+    0 1.2rem 2.4rem -0.8rem rgb(0 0 0 / 0.9);
+  animation: guide-arrive 0.7s 0.2s ease both;
+}
+
+@keyframes guide-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.8rem;
+  }
+}
+
+/* With a place's page open down the left, the plate keeps to the right of it. */
+.realm[data-attending] .guide {
+  left: calc(clamp(1rem, 3.2vw, 3.5rem) + min(31rem, 40vw) + 1.5rem);
+  right: clamp(1rem, 3vw, 2.5rem);
+  width: auto;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+/* With nothing to say it shrinks to its name and its controls. */
+.guide[data-idle] .guide-line,
+.guide[data-idle] .guide-stops {
+  display: none;
+}
+
+.guide-who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.raven-mark {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+  color: var(--brass-500);
+}
+
+.raven-eye {
+  fill: var(--ember);
+}
+
+.guide[data-speaking] .raven-eye {
+  animation: raven-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes raven-glow {
+  50% {
+    fill: #ffb27a;
+  }
+}
+
+.guide-line {
+  grid-area: line;
+  min-height: 2.7em;
+  margin: 0;
+  font-size: clamp(1.1rem, 1.45vw, 1.3rem);
+  line-height: 1.35;
+  color: var(--vellum-50);
+  text-wrap: balance;
+}
+
+.guide-hint {
+  font-style: italic;
+  color: var(--vellum-300);
+}
+
+.guide-note {
+  grid-area: note;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ember);
+}
+
+.guide-controls {
+  grid-area: controls;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.guide-controls button {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid rgb(184 146 90 / 0.4);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.6);
+  color: var(--vellum-100);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.guide-controls button:hover:not(:disabled) {
+  background: var(--brass-500);
+  border-color: var(--brass-300);
+  color: var(--ink);
+}
+
+.guide-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.guide-controls svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* One mark for each stop of the tour: hollow, then filled once seen, bright where the camera is. */
+.guide-stops {
+  grid-area: stops;
+  display: flex;
+  gap: 0.34rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-stops li {
+  flex: 1;
+  height: 3px;
+  border-radius: 1px;
+  background: rgb(184 146 90 / 0.22);
+  transition: background-color 0.5s;
+}
+
+.guide-stops li[data-state='seen'] {
+  background: var(--brass-700);
+}
+
+.guide-stops li[data-state='here'] {
+  background: var(--brass-300);
+  box-shadow: 0 0 0.5rem rgb(220 192 137 / 0.6);
+}
+
+/* Sent away: only a small way to call him back. */
+.guide-away {
+  display: block;
+  left: auto;
+  right: clamp(1.25rem, 3vw, 2.5rem);
+  bottom: 2.6rem;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.realm[data-attending] .guide-away {
+  left: auto;
+  margin: 0;
+}
+
+.guide-summon {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem 0.45rem 0.7rem;
+  border: 1px solid rgb(184 146 90 / 0.5);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.78);
+  color: var(--vellum-100);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.guide-summon:hover {
+  background: var(--brass-500);
+  color: var(--ink);
+}
+
+.guide-summon:hover .raven-mark {
+  color: var(--ink);
+}
+
+/* ---- Narrow and tall screens --------------------------------------------- */
+
+@media (max-width: 52rem), (max-aspect-ratio: 1 / 1) {
+  .gate-choice {
+    min-width: 0;
+    flex: 1 1 11rem;
+  }
+
+  .guide {
+    left: 0.5rem;
+    bottom: 0.6rem;
+    width: calc(100vw - 1rem);
+    padding: 0.6rem 0.8rem 0.65rem;
+  }
+
+  /* A place's page rises from the bottom here, so the guide speaks from the top. */
+  .realm[data-attending] .guide {
+    left: 0.5rem;
+    right: 0.5rem;
+    top: 0.5rem;
+    bottom: auto;
+    max-width: none;
+  }
+
+  .guide-line {
+    min-height: 2.8em;
+    font-size: 1.06rem;
+    line-height: 1.35;
+  }
+
+  .guide-who span {
+    letter-spacing: 0.16em;
+  }
+
+  .guide-away,
+  .realm[data-attending] .guide-away {
+    top: auto;
+    left: auto;
+    right: 0.6rem;
+    bottom: 0.6rem;
+  }
+
+  /* The footnote would sit under the plate; it is in the scroll in full. */
+  .realm:has(.guide:not(.guide-away)) .realm-foot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate,
+  .guide {
+    animation: none;
+  }
+
+  .guide[data-speaking] .raven-eye {
+    animation: none;
+  }
+}

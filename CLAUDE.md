@@ -31,6 +31,7 @@ npm run dev          # dev server on :5173
 npm run build        # typecheck + bundle + prerender
 npm run typecheck
 npm test
+npm run narrate      # re-render the guide's voice (after any change to src/content/narration.ts)
 node scripts/shot.mjs http://localhost:5173/ --name=home   # screenshot via Windows Chrome → .shots/
 ```
 
@@ -66,6 +67,10 @@ about 15 seconds; run them one at a time, since several at once time out on this
 
 ## What Hirak judges it on
 
+His review of Stage 2 (2026-11-28): too much empty darkness around the map, and the clarity,
+though good, could go further. The hall was built in
+answer; do not let the surroundings fall back to black.
+
 His review of Stage 1 (2026-11-28): the look was right, but the animation and the clarity of
 the models needed to be much better. He wants close-up shots of buildings assembling, as in the show's
 title sequence, and something to happen when a place is clicked. So: models must hold up in
@@ -87,8 +92,34 @@ floor is 80% for this reason.
   and turned into one mesh with `finish`. Do not add separate meshes to a holdfast. Tests in
   `parts/models/models.test.ts` hold every model to a triangle budget and a time limit.
 - Keep draw calls down: anything that does not move on its own is merged with its neighbours.
+- The hall (`parts/hall.ts`) is a painted backdrop: unlit, with its light baked per vertex.
+  Add to it by adding faces to `buildHallShell`, not by adding lit meshes around the table.
+- Lines on the map (rivers, roads) are drawn in the terrain shader from `inkLines` fields, not
+  painted on the lettering canvas. Thin lines on a canvas blur in close-up.
 - On the WebGL 2 backend the world runs without bloom or reflections, and on Windows without
   WebGPU the scroll is shown first: shader compilation there took between 7 and 55 seconds.
+
+## The guide
+
+- `src/content/narration.ts` is the one script for voice and captions. After changing it run
+  `npm run narrate` (lines are cached, so only changed lines are re-rendered) and commit the new
+  `public/voice/*.mp3` and `src/content/narration.timing.json`. A test fails while they are stale.
+- Narration follows the content rules: résumé facts only. Places whose demo is not built yet
+  say so ("This vault is not open yet"); update the passage when the demo arrives.
+- `cd tools/voice && npm run listen` transcribes the rendered audio with Whisper and prints it
+  beside the script. It is the only check on pronunciation available from here. The voice is
+  British and drops its r's ("Dorne" is heard as "dawn"), which the recogniser reports and is
+  not a fault. Fix real mispronunciations with a line's `say` respelling.
+- The site opens on a door (voice, silence, or no guide). Stills skip it: `?t=` and `?at=`
+  imply no guide. `?guide=voice|silent|off` goes straight in; `?guide=gate&t=0` shows the door;
+  `?caption=<passage>:<line>` puts one caption on the plate for a still.
+- To check a tour end to end, let it run in the real browser and read its trace:
+  `node scripts/shot.mjs "http://localhost:5173/?guide=silent&trace&haste=16&hold=x1" --hold`
+  (`haste` hurries the silent stopwatch; `trace=<passage>` stops a few seconds into one passage;
+  `--sound` lets headless Chrome play audio, `--calm` asks for reduced motion). The whole
+  shot must finish inside 90 seconds.
+- The world's clock and the audio are two clocks. The opening starts both together and they
+  are not re-synchronised after that.
 
 Audio cannot be checked from here at all. Voice choices are Hirak's to make by ear, from
 `review/voices.html`. He chose `bm_lewis`, aged take, for the narrator (`tools/voice/narrator.json`).

@@ -7,6 +7,12 @@
 //   ?webgl       use the WebGL 2 backend even where WebGPU is available
 //   ?mode=…      scroll | realm, overriding the remembered choice
 //   ?hold=<id>   let the page tell a headless screenshot when it is ready
+//   ?guide=…     voice | silent | off: go straight in that way, without being asked at the door;
+//                gate: show the door even in a still
+//   ?caption=<passage>:<line>   show one line of the narration, for stills of the caption plate
+//   ?haste=8     in silence, run the narration eight times faster, to walk a whole tour quickly
+//   ?trace       log what the guide does, and photograph the page when the tour has ended;
+//                ?trace=<passage> photographs it a few seconds into that passage instead
 
 import type { PlaceId } from '../content/types';
 import type { Tier } from './capabilities';
@@ -17,6 +23,9 @@ const tiers: readonly Tier[] = ['scroll', 'candle', 'torch', 'wildfire'];
 const tier = params.get('tier');
 const mode = params.get('mode');
 const freezeAt = params.has('t') ? Number(params.get('t')) : Number.NaN;
+const guides = ['voice', 'silent', 'off', 'gate'] as const;
+const guide = params.get('guide') as (typeof guides)[number] | null;
+const [captionPassage, captionLine] = (params.get('caption') ?? '').split(':');
 
 export const debug = {
   freezeAt: Number.isFinite(freezeAt) ? freezeAt : undefined,
@@ -24,4 +33,8 @@ export const debug = {
   tier: tiers.includes(tier as Tier) ? (tier as Tier) : undefined,
   forceWebGL: params.has('webgl'),
   mode: mode === 'scroll' || mode === 'realm' ? mode : undefined,
+  guide: guide && guides.includes(guide) ? guide : undefined,
+  caption: captionPassage ? { passage: captionPassage, line: Number(captionLine) || 0 } : undefined,
+  haste: Math.max(1, Number(params.get('haste')) || 1),
+  trace: params.has('trace') ? params.get('trace') || 'farewell' : undefined,
 } as const;

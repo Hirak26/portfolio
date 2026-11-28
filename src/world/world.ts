@@ -15,6 +15,7 @@ import { createHall } from './parts/hall';
 import { buildHoldfast } from './parts/holdfasts';
 import { createLamp } from './parts/lamp';
 import { CLIMB, createLift, type Lift } from './parts/lift';
+import { createRaven } from './parts/raven';
 import type { Part } from './parts/part';
 import { createSea } from './parts/sea';
 import { createTable } from './parts/table';
@@ -34,6 +35,12 @@ export interface WorldOptions {
   attend?: PlaceId;
   /** With `attend`: how many seconds ago the camera set off for it. Long ago, by default. */
   attendedFor?: number;
+  /**
+   * Build everything and draw it, but hold the clock at the start until
+   * `begin` is called: the hall waits, dark, while the visitor decides how
+   * they would like to be shown round.
+   */
+  held?: boolean;
   /** Use the WebGL 2 backend even where WebGPU is available. */
   forceWebGL?: boolean;
   /** Look from one fixed point at another instead of following the camera's path: for inspecting details. */
@@ -53,6 +60,12 @@ export interface World {
   readonly time: number;
   /** True until the opening sequence has finished (or been skipped). */
   readonly opening: boolean;
+  /** False while the clock is still being held at the start (see `held`). */
+  readonly begun: boolean;
+  /** Let the clock run, if it was being held. */
+  begin(): void;
+  /** Whether the guide is speaking at the moment: his raven nods along while he does. */
+  setSpeaking(speaking: boolean): void;
   /** Fraction of full resolution currently being drawn; below 1 when the device is struggling. */
   readonly resolution: number;
   /**
@@ -169,6 +182,9 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     createCandles(materials, quality),
   ];
   if (!options.without?.hall) fixed.push(createHall(materials));
+  // The guide's raven: it goes wherever the camera is sent, a little ahead of it.
+  const raven = createRaven(materials);
+  fixed.push(raven);
   for (const part of fixed) scene.add(part.object);
   const parts: Part[] = [...grounded, ...fixed];
   lap('models');
@@ -195,6 +211,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   let time = options.freezeAt ?? (still ? ALL_STILL : 0);
   let last = 0;
   let running = true;
+  let begun = !options.held;
   let frames = 0;
   const pointer = { x: 0, y: 0 };
   const lean = { x: 0, y: 0 };
@@ -215,6 +232,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     if (lift === (attending?.lift ?? null)) return;
     attending = lift ? { lift, since } : null;
     rig.attend(lift ? subjectOf(lift) : null, since);
+    raven.fly(lift?.id ?? null, since);
   };
   // A still of a close-up: as if the camera had arrived long ago.
   if (options.attend) attendTo(options.attend, time - (options.attendedFor ?? 100));
@@ -243,7 +261,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     // the place in front of the camera, which makes them several times sharper.
     const distance = rig.camera.position.distanceTo(rig.target);
     const close = distance < 13;
-    lighting.frame(close ? rig.target : TABLE_CENTRE, close ? Math.max(2.4, distance * 0.52) : 15, time < ALL_STILL || saluting || frames < 3);
+    lighting.frame(close ? rig.target : TABLE_CENTRE, close ? Math.max(2.4, distance * 0.52) : 15, time < ALL_STILL || saluting || raven.aloft(time) || frames < 3);
   };
 
   // Compile every shader before the clock starts, so the opening is not
@@ -262,7 +280,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     const dt = Math.min(0.1, elapsed / 1000);
     last = now;
     frames++;
-    if (options.freezeAt === undefined) {
+    if (options.freezeAt === undefined && begun) {
       time += dt;
       // If frames are arriving late, draw fewer pixels; if early, restore them.
       if (governor.frame(elapsed) !== null) fit();
@@ -306,6 +324,15 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     },
     get opening() {
       return time < INTRO.end;
+    },
+    get begun() {
+      return begun;
+    },
+    begin() {
+      begun = true;
+    },
+    setSpeaking(speaking) {
+      raven.speak(speaking, time);
     },
     get resolution() {
       return governor.scale;

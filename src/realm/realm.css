@@ -24,6 +24,11 @@ html[data-mode='realm'] .enter-realm {
   color: var(--vellum-100);
   font-family: var(--font-text);
   overflow: hidden;
+  /* The title block is sized in these rather than in rems: one rem on a
+     full-size monitor, proportionally less on a laptop, so that the title
+     keeps the same share of the picture and stays clear of the map's
+     western nameplates whatever the size of the window. */
+  --r: clamp(0.72rem, min(0.8333vw, 1.4815vh), 1rem);
 }
 
 html[data-mode='realm'] .realm {
@@ -59,9 +64,9 @@ html[data-mode='realm'] .realm {
 .realm-title {
   position: absolute;
   z-index: 3;
-  left: clamp(1.25rem, 5.5vw, 5.5rem);
+  left: clamp(calc(1.25 * var(--r)), 5.5vw, calc(5.5 * var(--r)));
   top: 50%;
-  width: min(27rem, 38vw);
+  width: min(calc(27 * var(--r)), 38vw);
   transform: translateY(-50%);
   text-shadow: 0 1px 14px rgb(0 0 0 / 0.85);
 }
@@ -69,7 +74,7 @@ html[data-mode='realm'] .realm {
 .realm-house {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.74rem;
+  font-size: calc(0.74 * var(--r));
   font-weight: 500;
   letter-spacing: 0.44em;
   text-transform: uppercase;
@@ -77,9 +82,9 @@ html[data-mode='realm'] .realm {
 }
 
 .realm-title h1 {
-  margin: 0.3rem 0 0;
+  margin: calc(0.3 * var(--r)) 0 0;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 5.2vw, 4.6rem);
+  font-size: clamp(calc(2.6 * var(--r)), 5.2vw, calc(4.6 * var(--r)));
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: 0.035em;
@@ -87,8 +92,8 @@ html[data-mode='realm'] .realm {
 }
 
 .realm-styled {
-  margin: 1rem 0 0;
-  font-size: 1.02rem;
+  margin: calc(1 * var(--r)) 0 0;
+  font-size: calc(1.02 * var(--r));
   font-style: italic;
   line-height: 1.45;
   color: var(--vellum-300);
@@ -96,8 +101,8 @@ html[data-mode='realm'] .realm {
 }
 
 .realm-plain {
-  margin: 1.1rem 0 0;
-  font-size: 1.22rem;
+  margin: calc(1.1 * var(--r)) 0 0;
+  font-size: calc(1.22 * var(--r));
   font-weight: 520;
   line-height: 1.38;
   color: var(--vellum-50);
@@ -106,11 +111,11 @@ html[data-mode='realm'] .realm {
 
 .realm-words {
   display: inline-block;
-  margin: 1.4rem 0 0;
-  padding: 0.45rem 0 0.4rem;
+  margin: calc(1.4 * var(--r)) 0 0;
+  padding: calc(0.45 * var(--r)) 0 calc(0.4 * var(--r));
   border-block: 1px solid var(--brass-700);
   font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-size: calc(0.76 * var(--r));
   font-weight: 700;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -645,6 +650,10 @@ html[data-mode='realm'] .realm {
 /* ---- Narrow and tall screens --------------------------------------------- */
 
 @media (max-width: 52rem), (max-aspect-ratio: 1 / 1) {
+  .realm {
+    --r: 1rem;
+  }
+
   .realm::before {
     background: linear-gradient(180deg, rgb(7 5 4 / 0.9), rgb(7 5 4 / 0.55) 30%, rgb(7 5 4 / 0) 52%);
   }

@@ -1,6 +1,7 @@
 // The realm as the visitor meets it: the 3D world on a canvas, and over it
 // the title, a nameplate for every place, the page for whichever place the
-// camera has flown to, and the way back to the scroll.
+// camera has flown to, the guide who walks them round, and the way back to
+// the scroll.
 //
 // The world itself (three.js and everything built on it) is loaded only when
 // this mounts, so visitors who get the scroll never download it.
@@ -8,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { disclaimer, profile, realm } from '../content';
 import type { PlaceId } from '../content';
+import { Guide, type Manner } from '../guide/Guide';
 import type { Quality } from '../system/capabilities';
 import { debug } from '../system/debug';
 import { releaseShutter } from '../system/shutter';
@@ -48,6 +50,15 @@ export function Realm(props: {
   const [opening, setOpening] = useState(true);
   // The place the camera has been sent to, if any.
   const [attending, setAttending] = useState<PlaceId | null>(null);
+  // How the visitor chose to be shown round. Null while the choice is still
+  // being put to them at the door; stills and tests go straight in, unguided.
+  const [manner, setManner] = useState<Manner | null>(
+    debug.guide === 'gate' ? null : (debug.guide ?? (debug.freezeAt !== undefined || debug.attend ? 'off' : null)),
+  );
+  // With a guide, the opening waits at its first instant until he begins to speak.
+  const held = useRef(manner !== 'off');
+  const [world, setWorld] = useState<World | null>(null);
+  const [openingSkipped, setOpeningSkipped] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -74,6 +85,7 @@ export function Realm(props: {
           quality,
           freezeAt: debug.freezeAt,
           attend: debug.attend,
+          held: held.current,
           forceWebGL: debug.forceWebGL,
           onFrame() {
             const current = worldRef.current;
@@ -134,6 +146,7 @@ export function Realm(props: {
         }
         world = built;
         worldRef.current = built;
+        setWorld(built);
         setPlaces(built.places);
         setBackend(built.backend);
         setOpening(built.opening);
@@ -150,6 +163,7 @@ export function Realm(props: {
     return () => {
       cancelled = true;
       worldRef.current = null;
+      setWorld(null);
       world?.dispose();
     };
   }, [quality]);
@@ -171,6 +185,7 @@ export function Realm(props: {
   const skip = useCallback(() => {
     worldRef.current?.skipOpening();
     setOpening(false);
+    setOpeningSkipped(true);
   }, []);
 
   // The pointer leans the camera, and shows a hand over anything that can be chosen.
@@ -194,7 +209,7 @@ export function Realm(props: {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       const world = worldRef.current;
-      if (!world || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!world || !world.begun || event.metaKey || event.ctrlKey || event.altKey) return;
       const typing = event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
       if (typing) return;
       if (world.opening && (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter')) {
@@ -230,6 +245,7 @@ export function Realm(props: {
       data-phase={phase}
       data-opening={opening && phase === 'risen' ? '' : undefined}
       data-attending={attending ?? undefined}
+      data-gate={manner === null ? '' : undefined}
       aria-hidden={!active}
     >
       <canvas ref={canvasRef} className="realm-canvas" aria-hidden="true" onClick={onCanvasClick} />
@@ -259,7 +275,7 @@ export function Realm(props: {
         })}
       </nav>
 
-      <header className="realm-title">
+      <header className="realm-title" inert={manner === null}>
         <p className="realm-house">{profile.house}</p>
         <h1>{profile.name}</h1>
         <p className="realm-styled">
@@ -277,7 +293,7 @@ export function Realm(props: {
             </button>
           )}
           <p className="realm-status" role="status">
-            {phase === 'raising' ? 'Raising the realm…' : opening ? '' : 'Choose any place on the map to visit it.'}
+            {phase === 'raising' ? 'Raising the realm…' : opening || manner !== 'off' ? '' : 'Choose any place on the map to visit it.'}
           </p>
         </div>
       </header>
@@ -285,6 +301,16 @@ export function Realm(props: {
       {attending && (
         <PlacePanel id={attending} onClose={() => attend(null)} onGo={attend} onReadScroll={(place) => onReadScroll(place)} />
       )}
+
+      <Guide
+        world={world}
+        manner={manner}
+        onManner={setManner}
+        openingSkipped={openingSkipped}
+        attending={attending}
+        attend={attend}
+        onReadScroll={() => onReadScroll()}
+      />
 
       <footer className="realm-foot">
         <p>{disclaimer.split('. ').slice(0, 1).join('')}.</p>

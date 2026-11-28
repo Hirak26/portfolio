@@ -17,6 +17,8 @@ const BELOW = 0.115;
  * itself is raised this far above centre so that it is not hidden behind it.
  */
 const ABOVE = 0.21;
+/** On wide screens a visited place is raised a little too: the guide's captions run along the bottom. */
+const RAISED = 0.11;
 /** Seconds a flight to or from a chosen place takes. */
 export const FLIGHT = 1.9;
 
@@ -152,7 +154,7 @@ export function createCameraRig(width: number, height: number): CameraRig {
   const slide = () => {
     const aside = ASIDE * THREE.MathUtils.smoothstep(aspect, 1.2, 1.6);
     const tall = 1 - THREE.MathUtils.smoothstep(aspect, 0.65, 1.0);
-    const vertical = tall * lerp(-BELOW, ABOVE, paged);
+    const vertical = tall * lerp(-BELOW, ABOVE, paged) + (1 - tall) * RAISED * paged;
     const key = aside * 10 + vertical;
     if (key === offsetApplied) return;
     offsetApplied = key;

@@ -13,7 +13,8 @@ import type { Part } from './part';
 
 const BLOCKS = 36;
 const DEPTH = 0.24;
-const HEIGHT = 1.25;
+/** How high the Wall stands above the plain. */
+export const HEIGHT = 1.25;
 
 export function createWall(materials: Materials): Part {
   const group = new THREE.Group();
