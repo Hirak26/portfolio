@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { systems } from '../systems/registry';
 import { chain, chronicle, disclaimer, honors, profile, realm, roles, schooling, works } from '../content';
 import type { PlaceId, Quote } from '../content';
 import portrait from '../assets/portrait.webp';
@@ -219,7 +220,7 @@ export function Scroll() {
                 <p>{place.holds}</p>
                 {place.runs && (
                   <p className="runs">
-                    <b>Runs here</b> {place.runs}
+                    <b>{systems[place.id] ? 'Runs in the realm' : 'In the making'}</b> {place.runs}
                   </p>
                 )}
                 <p className="line">

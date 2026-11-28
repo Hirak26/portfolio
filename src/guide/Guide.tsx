@@ -43,9 +43,11 @@ export function Guide(props: {
   attending: PlaceId | null;
   /** Send the camera (and the raven) to a place, or back to the whole map. */
   attend(place: PlaceId | null): void;
+  /** Something else has the visitor's attention (a working system is open): the guide holds his tongue and the tour waits. */
+  busy: boolean;
   onReadScroll(): void;
 }) {
-  const { world, manner, onManner, openingSkipped, attending, attend, onReadScroll } = props;
+  const { world, manner, onManner, openingSkipped, attending, attend, busy, onReadScroll } = props;
 
   const [tour, setTour] = useState<Tour>('running');
   const [caption, setCaption] = useState<{ passage: PassageId; line: number } | null>(
@@ -59,8 +61,8 @@ export function Guide(props: {
   const [visited, setVisited] = useState<ReadonlySet<PlaceId>>(new Set());
 
   // The latest of everything, for callbacks that outlive a render.
-  const live = useRef({ world, manner, tour, attending, attend, onManner });
-  live.current = { world, manner, tour, attending, attend, onManner };
+  const live = useRef({ world, manner, tour, attending, attend, onManner, busy });
+  live.current = { world, manner, tour, attending, attend, onManner, busy };
 
   const narratorRef = useRef<Narrator | null>(null);
   const started = useRef(false);
@@ -228,6 +230,38 @@ export function Guide(props: {
     world?.setSpeaking(caption !== null && !paused);
   }, [world, caption, paused]);
 
+  // While a working system is open the guide waits, and takes up where he left off when it closes.
+  const waiting = useRef({ hushed: false, held: false });
+  useEffect(() => {
+    const narrator = narratorRef.current;
+    if (!narrator || !started.current) return;
+    if (busy) {
+      clear('advance');
+      if (narrator.passage && !narrator.paused) {
+        narrator.pause();
+        waiting.current.hushed = true;
+      }
+      if (live.current.tour === 'running') {
+        waiting.current.held = true;
+        setTour('paused');
+      }
+      return;
+    }
+    const { hushed, held } = waiting.current;
+    waiting.current = { hushed: false, held: false };
+    if (hushed) narrator.resume();
+    if (held) {
+      setTour('running');
+      // If he had already finished with this place, the tour moves on after a breath.
+      const here = live.current.attending;
+      if (!narrator.passage && here) {
+        timers.current.advance = window.setTimeout(() => {
+          if (live.current.attending === here) advanceFrom(here);
+        }, PAUSE * 1000);
+      }
+    }
+  }, [busy, advanceFrom]);
+
   // A tab nobody is looking at does not get narrated to.
   useEffect(() => {
     let hushed = false;
@@ -323,7 +357,7 @@ export function Guide(props: {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName)) return;
-      if (event.key === ' ' && !live.current.world?.opening) {
+      if (event.key === ' ' && !live.current.world?.opening && !live.current.busy) {
         event.preventDefault();
         togglePause();
       }

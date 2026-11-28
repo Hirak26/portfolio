@@ -13,6 +13,8 @@ import { Guide, type Manner } from '../guide/Guide';
 import type { Quality } from '../system/capabilities';
 import { debug } from '../system/debug';
 import { releaseShutter } from '../system/shutter';
+import { Workshop } from '../systems/Workshop';
+import { systems } from '../systems/registry';
 import type { World } from '../world/world';
 import { PlacePanel } from './PlacePanel';
 import './realm.css';
@@ -59,6 +61,10 @@ export function Realm(props: {
   const held = useRef(manner !== 'off');
   const [world, setWorld] = useState<World | null>(null);
   const [openingSkipped, setOpeningSkipped] = useState(false);
+  // The place whose working system is open in the workshop, if any.
+  const [working, setWorking] = useState<PlaceId | null>(debug.open && debug.attend && systems[debug.attend] ? debug.attend : null);
+  const workingRef = useRef(working);
+  workingRef.current = working;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -168,9 +174,10 @@ export function Realm(props: {
     };
   }, [quality]);
 
+  // The world rests while the scroll is being read, and while a working system has the floor.
   useEffect(() => {
-    worldRef.current?.setRunning(active);
-  }, [active, phase]);
+    worldRef.current?.setRunning(active && working === null);
+  }, [active, phase, working]);
 
   /** Send the camera to a place (or, with null, back to the whole map). */
   const attend = useCallback((place: PlaceId | null) => {
@@ -180,6 +187,7 @@ export function Realm(props: {
     if (place && world.opening) world.skipOpening();
     world.attend(place);
     setAttending(place);
+    setWorking(null);
   }, []);
 
   const skip = useCallback(() => {
@@ -209,7 +217,7 @@ export function Realm(props: {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       const world = worldRef.current;
-      if (!world || !world.begun || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!world || !world.begun || workingRef.current || event.metaKey || event.ctrlKey || event.altKey) return;
       const typing = event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
       if (typing) return;
       if (world.opening && (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter')) {
@@ -299,7 +307,7 @@ export function Realm(props: {
       </header>
 
       {attending && (
-        <PlacePanel id={attending} onClose={() => attend(null)} onGo={attend} onReadScroll={(place) => onReadScroll(place)} />
+        <PlacePanel id={attending} onClose={() => attend(null)} onGo={attend} onReadScroll={(place) => onReadScroll(place)} onOpen={setWorking} />
       )}
 
       <Guide
@@ -309,8 +317,13 @@ export function Realm(props: {
         openingSkipped={openingSkipped}
         attending={attending}
         attend={attend}
+        busy={working !== null}
         onReadScroll={() => onReadScroll()}
       />
+
+      {working && (
+        <Workshop place={working} placeName={placeById.get(working)?.name ?? ''} sound={manner === 'voice'} onClose={() => setWorking(null)} />
+      )}
 
       <footer className="realm-foot">
         <p>{disclaimer.split('. ').slice(0, 1).join('')}.</p>

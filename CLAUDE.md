@@ -111,6 +111,18 @@ floor is 80% for this reason.
 - On the WebGL 2 backend the world runs without bloom or reflections, and on Windows without
   WebGPU the scroll is shown first: shader compilation there took between 7 and 55 seconds.
 
+## Working systems
+
+- One per place, under `src/systems/<name>/`, registered in `src/systems/registry.ts` and loaded
+  lazily by the workshop. A place with a registered system shows an invitation at the top of
+  its page; the others still say "Still on the anvil", and the scroll says "In the making".
+- A system must be a real program, with its logic in plain modules that are tested without a
+  browser, and its screen separate. Say plainly on the screen what is simulated and what is
+  real, and how it relates to the résumé; never present a demo as his research or production
+  code.
+- Stills: `?at=<place>&t=40&open` opens a place's system; the Watch also takes
+  `&trouble=storm|forced-off|replay`.
+
 ## The guide
 
 - `src/content/narration.ts` is the one script for voice and captions. After changing it run

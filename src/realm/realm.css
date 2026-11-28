@@ -539,6 +539,40 @@ html[data-mode='realm'] .realm {
   color: var(--oxblood-700);
 }
 
+/* A place whose working system is built: an invitation rather than a promise. */
+.panel-live {
+  margin-top: 1rem;
+  border-style: solid;
+  border-color: var(--oxblood-700);
+  background: rgb(140 28 28 / 0.06);
+}
+
+.panel-live p {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--gall-900);
+}
+
+.panel-live button {
+  margin-top: 0.7rem;
+  padding: 0.55rem 1.1rem 0.48rem;
+  border: 1px solid var(--oxblood-700);
+  border-radius: 2px;
+  background: var(--oxblood-700);
+  color: var(--vellum-50);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.panel-live button:hover,
+.panel-live button:focus-visible {
+  background: var(--oxblood-500);
+}
+
 .panel-link {
   margin: 1rem 0 0;
   font-family: var(--font-mono);

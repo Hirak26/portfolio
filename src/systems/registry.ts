@@ -1,0 +1,29 @@
+// The working systems: one per place, each a small real program a visitor
+// can run. A place's page offers its system; the workshop loads it only when
+// it is opened, so nobody downloads a simulator they never look at.
+
+import type { ComponentType } from 'react';
+import type { PlaceId } from '../content/types';
+
+export interface SystemProps {
+  /** Whether the visitor chose to have sound. A system with sound of its own starts muted otherwise. */
+  sound: boolean;
+}
+
+export interface System {
+  /** What it is called in the realm, and what it is in plain words. */
+  name: string;
+  plain: string;
+  /** The words on the button that opens it. */
+  invitation: string;
+  load(): Promise<{ default: ComponentType<SystemProps> }>;
+}
+
+export const systems: Partial<Record<PlaceId, System>> = {
+  'the-wall': {
+    name: 'The Watch',
+    plain: 'Live intrusion detection on a simulated pump station',
+    invitation: 'Man the Wall',
+    load: () => import('./watch/WatchRoom'),
+  },
+};

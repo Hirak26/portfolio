@@ -11,6 +11,8 @@
 //                gate: show the door even in a still
 //   ?caption=<passage>:<line>   show one line of the narration, for stills of the caption plate
 //   ?haste=8     in silence, run the narration eight times faster, to walk a whole tour quickly
+//   ?open        with ?at=<place>: open that place's working system
+//   ?trouble=…   storm | forced-off | replay: open the Watch with that already let in, a while ago
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead
 
@@ -37,4 +39,6 @@ export const debug = {
   caption: captionPassage ? { passage: captionPassage, line: Number(captionLine) || 0 } : undefined,
   haste: Math.max(1, Number(params.get('haste')) || 1),
   trace: params.has('trace') ? params.get('trace') || 'farewell' : undefined,
+  open: params.has('open'),
+  trouble: params.get('trouble') ?? undefined,
 } as const;

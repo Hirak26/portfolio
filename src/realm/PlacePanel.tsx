@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { chain, chronicle, profile, realm, roles, schooling, works } from '../content';
 import type { PlaceId, Post, Work } from '../content';
 import portrait from '../assets/portrait.webp';
+import { systems } from '../systems/registry';
 
 const order = realm.map((place) => place.id);
 const placeById = new Map(realm.map((place) => [place.id, place]));
@@ -148,8 +149,11 @@ export function PlacePanel(props: {
   onGo(id: PlaceId): void;
   /** Leave the realm for this place's entry in the scroll. */
   onReadScroll(id: PlaceId): void;
+  /** Open this place's working system, if it has one built. */
+  onOpen(id: PlaceId): void;
 }) {
-  const { id, onClose, onGo, onReadScroll } = props;
+  const { id, onClose, onGo, onReadScroll, onOpen } = props;
+  const system = systems[id];
   const place = placeById.get(id);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -178,6 +182,19 @@ export function PlacePanel(props: {
         </blockquote>
         {place.quote.gloss && <p className="panel-gloss">{place.quote.gloss}</p>}
 
+        {/* A place whose working system is built says so first: it is the best thing on the page. */}
+        {system && (
+          <div className="panel-runs panel-live">
+            <b>Running here</b>
+            <p>
+              <strong>{system.name}.</strong> {system.plain}.
+            </p>
+            <button type="button" onClick={() => onOpen(id)}>
+              {system.invitation}
+            </button>
+          </div>
+        )}
+
         {id === 'winterfell' && <Introduction />}
         {posts.map((post) => (
           <PostEntry post={post} key={post.id} />
@@ -190,7 +207,7 @@ export function PlacePanel(props: {
         {id === 'street-of-steel' && <Forge />}
         {!special && posts.length === 0 && made.length === 0 && <p className="panel-lede">{place.holds}</p>}
 
-        {place.runs && (
+        {!system && place.runs && (
           <p className="panel-runs">
             <b>Still on the anvil</b>
             {place.runs}
