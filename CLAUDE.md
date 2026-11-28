@@ -47,6 +47,30 @@ about 15 seconds; run them one at a time, since several at once time out on this
   `--width=500`.
 - To check the prerendered page and hydration, shoot the production build
   (`npm run build && npm run preview`, port 4173). A clean run prints no console lines.
+- Anything on the GPU needs `--hold`: the page is photographed when it says it is ready, in real
+  time. Add `?hold=<any-id>` to the URL, and `?t=<seconds>` to pose the realm at one moment:
+  `node scripts/shot.mjs "http://localhost:5173/?t=9&hold=a1" --name=app --hold`. Without
+  `--hold`, a WebGPU page is captured before the GPU has initialised.
+- `review/world.html` is the bare world. `?view=x,y,z,tx,ty,tz` looks from one point at another,
+  `?bench` reports frame times after the opening, `?probe` counts shaders and pipelines,
+  `?without=reflections,shadows,post,fog` switches features off, `?webgl` forces the fallback.
+- Motion cannot be watched from here, only stills at chosen moments. Say so when reporting on
+  anything animated; Hirak has to judge the motion himself.
+- Timings on this laptop swing by a factor of two or three between runs, because other
+  applications are busy. Never conclude anything from one measurement.
+
+## The world's rules
+
+- Every moving part is a pure function of the world clock (`src/world/choreography.ts`). Do not
+  add tweens, timers or per-frame state to a part: give it a `pose(time)`.
+- Do not use `mx_noise_float` or other computed noise in shaders. Read `materials.noise` (a
+  generated texture) instead. Computed noise tripled shader compilation time.
+- Give a material reflections with `materials.reflects(material, strength)`; never set
+  `scene.environment`, which lights everything evenly and washes out the shadows.
+- New standard materials are expensive at start-up (each adds shader modules and pipelines).
+  Prefer painting vertices and using `materials.painted`.
+- On the WebGL 2 backend the world runs without bloom or reflections, and on Windows without
+  WebGPU the scroll is shown first: shader compilation there took between 7 and 55 seconds.
 
 Audio cannot be checked from here at all. Voice choices are Hirak's to make by ear, from
 `review/voices.html`. He chose `bm_lewis`, aged take, for the narrator (`tools/voice/narrator.json`).

@@ -1,0 +1,400 @@
+/* The realm's interface: everything drawn over the 3D canvas. */
+
+html[data-mode='realm'],
+html[data-mode='realm'] body {
+  background: #070504;
+}
+
+html[data-mode='realm'] body {
+  overflow: hidden;
+}
+
+/* While the realm is showing, the scroll is put away (it is still in the
+   page for anything that reads the HTML rather than looking at it). */
+html[data-mode='realm'] .scroll,
+html[data-mode='realm'] .skip,
+html[data-mode='realm'] .enter-realm {
+  display: none;
+}
+
+.realm {
+  position: fixed;
+  inset: 0;
+  display: none;
+  color: var(--vellum-100);
+  font-family: var(--font-text);
+  overflow: hidden;
+}
+
+html[data-mode='realm'] .realm {
+  display: block;
+}
+
+.realm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.realm[data-phase='risen'] .realm-canvas {
+  opacity: 1;
+}
+
+/* A shadow down the left side, so the title reads against whatever is behind it. */
+.realm::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(7 5 4 / 0.88), rgb(7 5 4 / 0.62) 22%, rgb(7 5 4 / 0) 46%);
+}
+
+/* ---- Title --------------------------------------------------------------- */
+
+.realm-title {
+  position: absolute;
+  z-index: 3;
+  left: clamp(1.25rem, 5.5vw, 5.5rem);
+  top: 50%;
+  width: min(27rem, 38vw);
+  transform: translateY(-50%);
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.85);
+}
+
+.realm-house {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.44em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.realm-title h1 {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 5.2vw, 4.6rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: 0.035em;
+  color: var(--vellum-50);
+}
+
+.realm-styled {
+  margin: 1rem 0 0;
+  font-size: 1.02rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--vellum-300);
+  text-wrap: balance;
+}
+
+.realm-plain {
+  margin: 1.1rem 0 0;
+  font-size: 1.22rem;
+  font-weight: 520;
+  line-height: 1.38;
+  color: var(--vellum-50);
+  text-wrap: pretty;
+}
+
+.realm-words {
+  display: inline-block;
+  margin: 1.4rem 0 0;
+  padding: 0.45rem 0 0.4rem;
+  border-block: 1px solid var(--brass-700);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.realm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.2rem;
+  margin-top: 1.7rem;
+}
+
+.realm-button,
+.enter-realm {
+  padding: 0.7rem 1.25rem 0.62rem;
+  border: 1px solid var(--brass-500);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.72);
+  color: var(--vellum-50);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.realm-button:hover,
+.enter-realm:hover {
+  background: var(--brass-500);
+  border-color: var(--brass-300);
+  color: var(--ink);
+}
+
+.realm-button:focus-visible,
+.enter-realm:focus-visible,
+.plate:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 3px;
+}
+
+.realm-status {
+  margin: 0;
+  max-width: 15rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--vellum-300);
+}
+
+.realm[data-phase='raising'] .realm-status {
+  animation: realm-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes realm-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---- Nameplates ---------------------------------------------------------- */
+
+.realm-plates {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Each plate's own top-left corner is moved to its place's crown by script;
+   the plate then hangs itself above that point, centred. */
+.plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: auto;
+  color: var(--vellum-50);
+  text-decoration: none;
+  will-change: transform;
+}
+
+.plate-name,
+.plate-plain {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+}
+
+.plate-name {
+  /* --lift is set by script to raise a plate clear of its neighbours. */
+  bottom: calc(0.7rem + var(--lift, 0px));
+  padding: 0.24rem 0.6rem 0.2rem;
+  border: 1px solid rgb(184 146 90 / 0.6);
+  background: rgb(11 8 6 / 0.72);
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+/* The stem from plate to place. */
+.plate::after {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  bottom: 0;
+  width: 1px;
+  height: calc(0.7rem + var(--lift, 0px));
+  background: rgb(220 192 137 / 0.75);
+}
+
+.plate-plain {
+  bottom: calc(2.25rem + var(--lift, 0px));
+  padding: 0.2rem 0.5rem;
+  background: var(--vellum-50);
+  color: var(--gall-900);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.plate:hover,
+.plate:focus-visible {
+  z-index: 1;
+}
+
+.plate:hover .plate-name,
+.plate:focus-visible .plate-name {
+  background: var(--brass-500);
+  border-color: var(--brass-300);
+  color: var(--ink);
+}
+
+.plate:hover .plate-plain,
+.plate:focus-visible .plate-plain {
+  opacity: 1;
+}
+
+/* ---- Foot ---------------------------------------------------------------- */
+
+.realm-foot {
+  position: absolute;
+  z-index: 3;
+  left: clamp(1.25rem, 5.5vw, 5.5rem);
+  right: clamp(1.25rem, 3vw, 2.5rem);
+  bottom: 1.1rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: rgb(199 178 135 / 0.62);
+  pointer-events: none;
+}
+
+.realm-foot p {
+  margin: 0;
+}
+
+.realm-engine {
+  white-space: nowrap;
+  color: rgb(220 192 137 / 0.8);
+}
+
+/* ---- The way in, shown on the scroll ------------------------------------- */
+
+.enter-realm {
+  position: fixed;
+  z-index: 5;
+  top: 1rem;
+  right: 1rem;
+  box-shadow: 0 0.5rem 1.2rem rgb(0 0 0 / 0.5);
+}
+
+.enter-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+.enter-realm:hover .enter-note {
+  color: var(--gall-900);
+}
+
+/* ---- Narrow and tall screens --------------------------------------------- */
+
+@media (max-width: 52rem), (max-aspect-ratio: 1 / 1) {
+  .realm::before {
+    background: linear-gradient(180deg, rgb(7 5 4 / 0.9), rgb(7 5 4 / 0.55) 30%, rgb(7 5 4 / 0) 52%);
+  }
+
+  .realm-title {
+    left: 1.25rem;
+    right: 1.25rem;
+    top: 1.4rem;
+    width: auto;
+    transform: none;
+    text-align: center;
+  }
+
+  .realm-title h1 {
+    font-size: clamp(2.2rem, 10vw, 3.2rem);
+  }
+
+  .realm-styled {
+    display: none;
+  }
+
+  .realm-plain {
+    margin-top: 0.7rem;
+    font-size: 1.02rem;
+  }
+
+  .realm-words {
+    margin-top: 0.9rem;
+    font-size: 0.68rem;
+  }
+
+  .realm-actions {
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  /* No room for the hint on a small screen; the status still matters while loading. */
+  .realm[data-phase='risen'] .realm-status {
+    display: none;
+  }
+
+  .realm-status {
+    max-width: none;
+    width: 100%;
+  }
+
+  .realm-button {
+    padding: 0.55rem 1rem 0.48rem;
+    font-size: 0.66rem;
+  }
+
+  .plate-name {
+    font-size: 0.54rem;
+    letter-spacing: 0.12em;
+    padding: 0.18rem 0.4rem 0.14rem;
+  }
+
+  .realm-foot {
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.7rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .realm-canvas {
+    transition-duration: 0.01s;
+  }
+
+  .realm[data-phase='raising'] .realm-status {
+    animation: none;
+  }
+}

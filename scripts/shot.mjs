@@ -3,7 +3,7 @@
 //
 //   node scripts/shot.mjs [url] [--name=home] [--width=1440] [--height=900]
 //                         [--wait=3000] [--mobile] [--browser=chrome|edge]
-//                         [--full=9000]
+//                         [--full=9000] [--real] [--hold]
 //
 // Images land in .shots/<name>.png. Whatever the page logged to its console
 // is printed too, so script errors show up here.
@@ -12,7 +12,18 @@
 // slices it into <height>-tall tiles (.shots/<name>-01.png, -02.png, …),
 // dropping tiles past the end of the page. Use it for long pages.
 //
-// Three things learned the hard way on this machine:
+// --hold lets the page choose the moment: it is photographed when its load
+// event fires, which the page delays with an image request to /__hold/<id>
+// and triggers with /__release/<id> (see shutterHold in vite.config.ts). This
+// runs in real time, so it is the mode for anything on the GPU: WebGPU start-up
+// and frame-rate measurements mean nothing on a fast-forwarded virtual clock.
+//
+// --real caps the wait in real time but still captures at the load event.
+//
+// Things learned the hard way on this machine:
+//  - WebGPU only exists on secure origins. The WSL address is plain HTTP, so
+//    the browser is told to treat it as secure; otherwise every run would
+//    silently test the WebGL 2 fallback instead.
 //  - A headless capture of a page scrolled to an #anchor comes out blank, so
 //    long pages are captured whole and sliced instead.
 //  - Windows reaches the WSL dev server by `localhost` only over IPv6, and a
@@ -43,6 +54,8 @@ const width = Number(flag('width', mobile ? 390 : 1440));
 const height = Number(flag('height', mobile ? 844 : 900));
 const wait = Number(flag('wait', 3000));
 const full = Number(flag('full', 0));
+const real = flag('real', false) === true;
+const hold = flag('hold', false) === true;
 const browser = BROWSERS[flag('browser', 'chrome')];
 
 if (!browser || !existsSync(browser)) {
@@ -95,8 +108,9 @@ const result = spawnSync(
           '--user-agent=Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
         ]
       : []),
+    ...(url.startsWith('http://') ? [`--unsafely-treat-insecure-origin-as-secure=${new URL(url).origin}`] : []),
     `--window-size=${width},${full || height}`,
-    `--virtual-time-budget=${wait}`,
+    ...(hold ? [] : [real ? `--timeout=${wait}` : `--virtual-time-budget=${wait}`]),
     `--screenshot=${toWindows(outFile)}`,
     url,
   ],

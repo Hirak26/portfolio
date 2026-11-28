@@ -17,6 +17,25 @@
       content="Data pipelines, AI/ML systems and industrial control. A portfolio that runs its skills instead of listing them."
     />
     <link rel="icon" type="image/svg+xml" href="/sigil.svg" />
+    <script>
+      // Runs before the first paint. Where the browser can probably draw the
+      // realm, start on a dark page instead of flashing the scroll and then
+      // hiding it. If the app has not taken over within eight seconds
+      // (its script failed to load, say), give the scroll back.
+      (function () {
+        var search = location.search;
+        var asked = /[?&]mode=(scroll|realm)/.exec(search);
+        var saver = navigator.connection && navigator.connection.saveData;
+        var plain = (asked && asked[1] === 'scroll') || /[?&]tier=scroll/.test(search);
+        // Without WebGPU the app may decide to show the scroll first; do not go dark for that.
+        if (plain || saver || !window.WebGL2RenderingContext || !navigator.gpu) return;
+        var root = document.documentElement;
+        root.setAttribute('data-mode', 'realm');
+        setTimeout(function () {
+          if (!window.houseModiLive) root.removeAttribute('data-mode');
+        }, 8000);
+      })();
+    </script>
     <!--head-->
   </head>
   <body>

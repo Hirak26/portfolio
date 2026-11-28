@@ -58,6 +58,18 @@ describe('chooseQuality', () => {
     expect(chooseQuality(with_({ gpu: null })).tier).toBe('torch');
   });
 
+  it('shows the scroll first where the 3D scene would be slow to prepare', () => {
+    // Windows without WebGPU: WebGL runs through a Direct3D translation layer.
+    const oldFirefox = chooseQuality(with_({ webgpu: false }));
+    expect(oldFirefox.tier).toBe('torch');
+    expect(oldFirefox.slowToStart).toBe(true);
+    expect(oldFirefox.reason).toMatch(/scroll is shown first/);
+    // The same machine with WebGPU, and a Mac without it, start straight in the realm.
+    expect(chooseQuality(laptop).slowToStart).toBe(false);
+    expect(chooseQuality(with_({ webgpu: false, gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)' })).slowToStart).toBe(false);
+    expect(chooseQuality(with_({ webgpu: false, gpu: null })).slowToStart).toBe(false);
+  });
+
   it('always explains itself', () => {
     expect(chooseQuality(laptop).reason.length).toBeGreaterThan(10);
   });

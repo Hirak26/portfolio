@@ -3,13 +3,14 @@
 
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { App } from './App';
 import { chain, chronicle, profile, roles, schooling } from './content';
-import { Scroll } from './scroll/Scroll';
 
 export function renderScroll(): string {
+  // On the server the app knows nothing about the device, so it renders the scroll alone.
   return renderToString(
     <StrictMode>
-      <Scroll />
+      <App />
     </StrictMode>,
   );
 }

@@ -9,14 +9,18 @@ import './scroll/scroll.css';
 
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { Scroll } from './scroll/Scroll';
+import { App } from './App';
+import { holdShutter } from './system/shutter';
+
+// Before anything else, so that a screenshot waits for the page to say it is ready.
+holdShutter();
 
 const container = document.getElementById('scroll');
 if (!container) throw new Error('index.html is missing its #scroll element');
 
 const app = (
   <StrictMode>
-    <Scroll />
+    <App />
   </StrictMode>
 );
 
@@ -27,3 +31,7 @@ if (container.firstElementChild) {
 } else {
   createRoot(container).render(app);
 }
+
+// index.html starts the page dark where it expects the realm, and brings the
+// scroll back by itself if the app never reports in. This is the report.
+(window as Window & { houseModiLive?: boolean }).houseModiLive = true;

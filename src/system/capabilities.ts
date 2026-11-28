@@ -36,11 +36,16 @@ export interface Quality {
   particles: number;
   /** `cuts` swaps camera flights for cross-fades. */
   motion: 'full' | 'cuts';
+  /**
+   * The realm would take a long time to prepare here, so the visitor should
+   * be shown the scroll first and offered the realm, not made to wait for it.
+   */
+  slowToStart: boolean;
   /** Why this tier was chosen, in plain words. */
   reason: string;
 }
 
-const PRESETS: Record<Tier, Omit<Quality, 'tier' | 'motion' | 'reason'>> = {
+const PRESETS: Record<Tier, Omit<Quality, 'tier' | 'motion' | 'reason' | 'slowToStart'>> = {
   scroll: { pixelRatioCap: 1, shadows: false, postProcessing: false, particles: 0 },
   candle: { pixelRatioCap: 1, shadows: false, postProcessing: false, particles: 1_500 },
   torch: { pixelRatioCap: 1.5, shadows: true, postProcessing: true, particles: 8_000 },
@@ -56,8 +61,18 @@ const STRONG_GPUS =
 // Older or entry-level integrated graphics that need the lightest scene.
 const WEAK_GPUS = /(intel.*\bu?hd graphics|mali-(4|t)|adreno.*\b[2-5]\d{2}\b|powervr|\bgma\b)/i;
 
-function build(tier: Tier, reducedMotion: boolean, reason: string): Quality {
-  return { tier, ...PRESETS[tier], motion: reducedMotion ? 'cuts' : 'full', reason };
+// Without WebGPU, a Windows browser runs WebGL through a Direct3D translation
+// layer, and compiling this scene's shaders through it was measured at
+// anywhere from seven seconds to most of a minute on the same machine.
+const TRANSLATED_GL = /direct3d|d3d\d/i;
+
+function build(tier: Tier, reducedMotion: boolean, reason: string, slowToStart = false): Quality {
+  return { tier, ...PRESETS[tier], motion: reducedMotion ? 'cuts' : 'full', reason, slowToStart };
+}
+
+/** The settings for a given tier, without consulting the device: for testing and for overrides. */
+export function qualityFor(tier: Tier, reducedMotion = false): Quality {
+  return build(tier, reducedMotion, 'Chosen by hand.');
 }
 
 export function chooseQuality(s: Signals): Quality {
@@ -77,17 +92,19 @@ export function chooseQuality(s: Signals): Quality {
   const phone = s.coarsePointer && s.shortSide < 600;
   const fewCores = s.cores !== null && s.cores <= 4;
   const lowMemory = s.memoryGb !== null && s.memoryGb <= 4;
+  const slow = !s.webgpu && s.gpu !== null && TRANSLATED_GL.test(s.gpu);
+  const caveat = slow ? ' This browser lacks WebGPU, so the scene is slow to prepare; the scroll is shown first.' : '';
 
   if (s.gpu && WEAK_GPUS.test(s.gpu)) {
-    return build('candle', s.reducedMotion, 'Entry-level graphics: the lightest scene.');
+    return build('candle', s.reducedMotion, `Entry-level graphics: the lightest scene.${caveat}`, slow);
   }
   if (phone || (fewCores && lowMemory)) {
-    return build('candle', s.reducedMotion, 'Small or modest device: the lightest scene.');
+    return build('candle', s.reducedMotion, `Small or modest device: the lightest scene.${caveat}`, slow);
   }
   if (s.gpu && STRONG_GPUS.test(s.gpu) && !s.coarsePointer) {
-    return build('wildfire', s.reducedMotion, 'Strong graphics card: everything on.');
+    return build('wildfire', s.reducedMotion, `Strong graphics card: everything on.${caveat}`, slow);
   }
-  return build('torch', s.reducedMotion, 'Mid-range graphics: the full scene at moderate resolution.');
+  return build('torch', s.reducedMotion, `Mid-range graphics: the full scene at moderate resolution.${caveat}`, slow);
 }
 
 /** Ask the browser what it can do. Safe to call anywhere; never throws. */
