@@ -60,7 +60,8 @@ export function createLift(id: PlaceId, site: Site, holdfast: Holdfast, material
   const bearing = ((seedFrom(id) % 360) * Math.PI) / 180;
   const reach = centreDistance(collarSpec, PINION);
   // Its hub is fused onto it: one object to draw instead of two.
-  const hub = new THREE.CylinderGeometry(0.03, 0.036, 0.05, 10);
+  // (A gear is cut from a flat shape and has no index; the hub must match it to be fused.)
+  const hub = new THREE.CylinderGeometry(0.03, 0.036, 0.05, 10).toNonIndexed();
   hub.translate(0, 0.02, 0);
   const pinionShape = mergeGeometries([gearGeometry(PINION, { thickness: COLLAR_THICKNESS * 0.85 }), hub], false);
   const pinion = new THREE.Mesh(pinionShape ?? hub, materials.brass);

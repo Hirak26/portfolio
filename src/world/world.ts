@@ -11,6 +11,7 @@ import { SITES, WALL } from './map/geography';
 import { buildGround } from './map/heightfield';
 import { easeOutBack, span } from './math/ease';
 import { createCandles } from './parts/candles';
+import { createHall } from './parts/hall';
 import { buildHoldfast } from './parts/holdfasts';
 import { createLamp } from './parts/lamp';
 import { CLIMB, createLift, type Lift } from './parts/lift';
@@ -38,7 +39,7 @@ export interface WorldOptions {
   /** Look from one fixed point at another instead of following the camera's path: for inspecting details. */
   view?: { from: [number, number, number]; at: [number, number, number] };
   /** Switch individual features off, to measure what each one costs. */
-  without?: { reflections?: boolean; shadows?: boolean; post?: boolean; fog?: boolean };
+  without?: { reflections?: boolean; shadows?: boolean; post?: boolean; fog?: boolean; hall?: boolean };
   /** Called after every rendered frame with the world's clock. */
   onFrame?(time: number): void;
 }
@@ -167,6 +168,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     createLamp(materials),
     createCandles(materials, quality),
   ];
+  if (!options.without?.hall) fixed.push(createHall(materials));
   for (const part of fixed) scene.add(part.object);
   const parts: Part[] = [...grounded, ...fixed];
   lap('models');

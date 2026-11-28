@@ -3,14 +3,16 @@
 // The shape comes from the heightfield (map/heightfield.ts). The colour is
 // computed per pixel on the GPU from height, slope and latitude: snow beyond
 // the Wall and on northern peaks, green through the middle of the continent,
-// sand and red rock in the south. The cartographer's ink (roads, names) is
-// laid over that from a canvas texture.
+// sand and red rock in the south. The cartographer's ink goes over that:
+// rivers and the Kingsroad drawn from distance fields, so that they stay
+// sharp in close-up, and the region names from a lettered canvas.
 
 import * as THREE from 'three/webgpu';
 import {
   Fn,
   color,
   float,
+  fwidth,
   max,
   mix,
   normalLocal,
@@ -20,8 +22,9 @@ import {
   uv,
   vec2,
 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import type { Materials } from '../kit/materials';
-import { inkTexture } from '../kit/textures';
+import { inkLines, inkTexture } from '../kit/textures';
 import { BOUNDS, WALL } from '../map/geography';
 import { SEA_FLOOR, type Ground } from '../map/heightfield';
 import type { Part } from './part';
@@ -93,6 +96,7 @@ export function createTerrain(ground: Ground, cell: number, materials: Materials
   geometry.computeVertexNormals();
 
   const ink = inkTexture();
+  const lines = inkLines();
 
   const paintLand = Fn(() => {
     const p = positionLocal;
@@ -125,7 +129,10 @@ export function createTerrain(ground: Ground, cell: number, materials: Materials
     const woods = smoothstep(0.12, 0.34, canopy).mul(temperate);
     land.assign(mix(land, color(0x2c4a2b), woods.mul(0.78)));
     // …stippled, the way a mapmaker dabs in trees.
-    const stipple = materials.noise.fields(map.add(vec2(0.37, 0.11)), 34.0).r.mul(2).sub(1);
+    // (Two readings of the noise, each turned a different way: one alone
+    // shows the square lattice it was made on.)
+    const turned = (angle: number) => vec2(p.x.mul(Math.cos(angle)).sub(p.z.mul(Math.sin(angle))), p.x.mul(Math.sin(angle)).add(p.z.mul(Math.cos(angle))));
+    const stipple = materials.noise.fields(turned(0.52), 31.0).r.add(materials.noise.fields(turned(-0.94), 47.0).g).sub(1);
     land.mulAssign(float(1.0).sub(woods.mul(smoothstep(0.1, 0.5, stipple)).mul(0.22)));
 
     // Pale sand where the land meets the water.
@@ -151,10 +158,41 @@ export function createTerrain(ground: Ground, cell: number, materials: Materials
 
     // Below the waterline the carving is left dark.
     land.assign(mix(color(0x16201f), land, smoothstep(-0.14, 0.012, height)));
+    // …and darker still toward where it is cut away, so that the cut's edge cannot be seen through the water.
+    land.mulAssign(smoothstep(SEA_FLOOR + 0.02, SEA_FLOOR + 0.13, height).mul(0.94).add(0.06));
 
     // The cartographer's ink over everything above water.
+    const dry = smoothstep(0.0, 0.03, height);
+    // A line is drawn from the step to its nearest point (see inkLines): the
+    // step's length is the distance, and its edge is softened across exactly
+    // one pixel, however near or far it is. Far from any line the field is
+    // not to be trusted, and nothing is drawn.
+    const measured = (field: Node<'vec4'>) => {
+      const distance = field.xy.length();
+      const soft = fwidth(distance).max(0.0012);
+      const near = smoothstep(0.13, 0.21, field.z).oneMinus().mul(dry);
+      return (halfWidth: Node<'float'>) => smoothstep(halfWidth.sub(soft), halfWidth.add(soft), distance).oneMinus().mul(near);
+    };
+
+    // Rivers: thin at the source, broadening toward the sea, with a paler thread down the middle.
+    const rivers = texture(lines.rivers, uv());
+    const river = measured(rivers);
+    const riverWidth = mix(float(0.014), float(0.04), rivers.w);
+    land.assign(mix(land, color(0x2f586c), river(riverWidth)));
+    land.assign(mix(land, color(0x6fa0b6), river(riverWidth.mul(0.42))));
+
+    // The Kingsroad: a pale worn track with a darker dashed centre line.
+    const road = texture(lines.road, uv());
+    const track = measured(road);
+    land.assign(mix(land, color(0xd6be8c), track(float(0.0375)).mul(0.55)));
+    const DASH = 0.165;
+    const along = road.w.div(DASH).fract();
+    const dash = smoothstep(0.0, 0.05, along).mul(smoothstep(0.5, 0.55, along).oneMinus());
+    land.assign(mix(land, color(0x301e10), track(float(0.011)).mul(dash).mul(0.75)));
+
+    // Region names, lettered in iron-gall ink.
     const inked = texture(ink, uv());
-    land.assign(mix(land, inked.rgb, inked.a.mul(smoothstep(0.0, 0.03, height))));
+    land.assign(mix(land, inked.rgb, inked.a.mul(dry)));
 
     return land;
   });
@@ -176,6 +214,7 @@ export function createTerrain(ground: Ground, cell: number, materials: Materials
       geometry.dispose();
       material.dispose();
       ink.dispose();
+      lines.dispose();
     },
   };
 }

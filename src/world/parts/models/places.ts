@@ -54,22 +54,32 @@ export function weirwood(site: Site, materials: Materials, rng: Rng): Holdfast {
   for (const x of [-0.013, 0.013]) parts.push(arrives(lit(block(x, 0.034, 0.011, 0.009, 0.01, 0xa3161a, { base: 0.125 })), { at: 1.0, over: 0.3 }));
   parts.push(arrives(lit(block(0, 0.036, 0.024, 0.006, 0.008, 0x8c1216, { base: 0.098 })), { at: 1.05, over: 0.3 }));
 
-  // Boughs, and a cloud of red leaves on each.
+  // Boughs, and the canopy: many small clumps of red leaves, no two the same red.
+  const reds = [0x8f171c, 0xa51e23, 0xb7262b, 0x7c1318, 0xc2332f] as const;
+  const clump = (x: number, y: number, z: number, at: number, tone: number) => {
+    const leaves = new THREE.IcosahedronGeometry(between(rng, 0.027, 0.045), 0);
+    leaves.rotateX(rng() * 3);
+    leaves.rotateY(rng() * 3);
+    leaves.scale(1, 0.7, 1);
+    leaves.translate(x, y, z);
+    parts.push(arrives(paint(leaves, reds[tone % reds.length] as number), { at, over: 0.35 }));
+  };
   const boughs = 7;
   for (let i = 0; i < boughs; i++) {
     const a = (i / boughs) * Math.PI * 2 + 0.4;
     const reach = between(rng, 0.09, 0.15);
     const tip: [number, number, number] = [Math.cos(a) * reach, between(rng, 0.27, 0.34), Math.sin(a) * reach];
     parts.push(arrives(limb([0.006, 0.19, 0.003], tip, 0.016, 0.006, bark), { at: 0.95 + i * 0.06, over: 0.4 }));
-    const leaves = new THREE.IcosahedronGeometry(between(rng, 0.055, 0.075), 1);
-    leaves.scale(1, 0.68, 1);
-    leaves.translate(tip[0], tip[1] + 0.01, tip[2]);
-    parts.push(arrives(paint(leaves, i % 2 ? 0x9b1b20 : 0xb2252a), { at: 1.3 + i * 0.07, over: 0.4 }));
+    for (let j = 0; j < 6; j++) {
+      clump(tip[0] + between(rng, -0.06, 0.06), tip[1] + between(rng, -0.014, 0.045), tip[2] + between(rng, -0.06, 0.06), 1.3 + i * 0.07 + j * 0.03, i + j);
+    }
   }
-  const crown = new THREE.IcosahedronGeometry(0.085, 1);
-  crown.scale(1, 0.7, 1);
-  crown.translate(0.005, 0.36, 0);
-  parts.push(arrives(paint(crown, 0xa82126), { at: 1.75, over: 0.45 }));
+  // The crown, closing the canopy over the trunk.
+  for (let j = 0; j < 12; j++) {
+    const a = j * 2.4;
+    const out = 0.075 * Math.sqrt((j + 0.5) / 12);
+    clump(0.005 + Math.cos(a) * out, 0.355 + between(rng, -0.012, 0.03) - out * 0.3, Math.sin(a) * out, 1.75 + j * 0.025, j);
+  }
 
   // Ravens in the branches.
   for (const [x, y, z] of [
