@@ -212,8 +212,28 @@ h1 {
   letter-spacing: 0.02em;
 }
 
+/* His likeness, in a gilt frame: bands of brass, lit from the upper left. */
+.likeness {
+  margin: 2.5rem auto 0;
+  width: min(12.5rem, 56%);
+}
+
+.likeness img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0.55rem solid;
+  border-color: #d9bb7c #8c6a36 #6f5127 #c9a560;
+  outline: 1px solid #3d2a12;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    0 0 0 0.16rem #5a4020,
+    0 0 0 0.26rem #c7a565,
+    0 0.9rem 1.5rem -0.4rem rgb(40 20 0 / 0.55);
+}
+
 .summary {
-  margin: 2.75rem auto 0;
+  margin: 2.25rem auto 0;
   text-align: left;
   hyphens: auto;
 }

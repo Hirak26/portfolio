@@ -15,6 +15,7 @@ npm run dev        # http://localhost:5173
 npm run build      # type-check, bundle, then prerender the page into dist/index.html
 npm run preview    # serve the production build
 npm test           # unit tests
+node scripts/portrait.mjs   # repaint the portrait from photo/Profile.jpg
 ```
 
 Requires Node 22.12 or newer.
@@ -54,24 +55,38 @@ generated in code when the page loads.
   tooth count and a module. Where two meet, the tooth ratio sets their speeds and the phase keeps
   a tooth in a gap, and there is a unit test for that. Each holdfast arrives on a platform wound
   up a shaft by a collar gear and its pinion.
-- **The models** (`parts/holdfasts.ts`). Castles are assembled from primitives, painted per
-  vertex and fused, so a whole castle is three draw calls, one per stage of its unfolding.
+- **The models** (`parts/models/`). All twelve places are assembled from primitives, painted per
+  vertex and fused into one mesh each. Every part (a length of wall, a tier of a tower, a roof,
+  a house) carries a cue: when it arrives and whether it grows from its base or is lifted out of
+  the part below. A vertex shader moves each part on its cue, so a castle assembles itself piece
+  by piece and still costs one draw call. The same material draws stone courses, roof tiles,
+  planking and lit windows when the camera is close, and fades them out with distance.
+- **The opening** (`choreography.ts`, `stage/camera.ts`). A shot list, like a title sequence: the
+  lamp, then close-ups of King's Landing, Winterfell and the Wall as each assembles, then a
+  pull-back while the other nine rise. It can be skipped at any moment.
+- **Visiting a place.** Clicking a holdfast or its nameplate flies the camera in; the holdfast
+  salutes (its collar takes a turn and its towers drop and re-seat) and the place's page opens
+  beside it. Shadows are refitted to whatever is in view, so close-ups get the whole shadow map.
+- **The portrait** (`scripts/portrait.mjs`). His photograph, put through a Kuwahara filter at
+  build time so it reads as oils, graded toward candlelight and framed.
 - **Light.** One shadow-casting key light from the side, cold moonlight from the north and a warm
   fill. Reflections come from a small "hall" of glowing panels baked into a reflection map at
   start-up, given only to metal, water and ice so that it does not wash out the shadows.
 - **Staying fast.** Shader noise is read from one small generated texture instead of being
   computed (that alone cut shader compilation from about 8 s to 3 s). The shadow map stops being
-  redrawn once nothing is moving. A governor (`engine/governor.ts`) watches real frame times and
-  trades resolution for frame rate. Measured on Intel Iris Xe: 60 fps on the default tier.
+  redrawn once nothing is moving, and static parts are merged to keep draw calls near 80. A
+  governor (`engine/governor.ts`) watches real frame times and gives up a little resolution only
+  when frames are badly late: sharpness comes first.
 
-Harness pages for working on it: `review/world.html` (the bare world, with `?t=`, `?tier=`,
-`?view=`, `?bench`, `?probe`, `?without=`) and `review/gpu.html` (what the browser's GPU supports).
+Harness pages for working on it: `review/world.html` (the bare world, with `?t=`, `?at=`,
+`?tier=`, `?view=`, `?bench`, `?still`, `?probe`, `?without=`) and `review/gpu.html` (what the
+browser's GPU supports).
 
 ## Stages
 
 - [x] **0. Foundation** — toolchain, content model, the scroll, capability tiers, narrator voice auditions
 - [x] **1. The opening scene** — the clockwork war table, three holdfasts fully modelled, the opening sequence
-- [ ] **2. The world** — every place on the map, navigation, the portrait
+- [x] **2. The world** — all twelve places modelled, the title-sequence opening, flying to a place and reading its page, the portrait
 - [ ] **3. The guide** — the Three-Eyed Raven's narration, with captions
 - [ ] **4. Working systems** — one per place
 - [ ] **5. The Weirwood** — the assistant

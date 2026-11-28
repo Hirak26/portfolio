@@ -21,8 +21,8 @@ describe('governor', () => {
   it('lowers resolution when frames arrive late, in proportion to how late', () => {
     const mild = createGovernor();
     const severe = createGovernor();
-    const [firstMild] = run(mild, 24, 200);
-    const [firstSevere] = run(severe, 45, 200);
+    const [firstMild] = run(mild, 29, 200);
+    const [firstSevere] = run(severe, 60, 200);
     expect(firstMild).toBeLessThan(1);
     expect(firstSevere).toBeLessThan(firstMild as number);
   });
@@ -31,6 +31,16 @@ describe('governor', () => {
     const governor = createGovernor({ floor: 0.6 });
     run(governor, 80, 5000);
     expect(governor.scale).toBe(0.6);
+    // By default it keeps at least four fifths of the resolution: sharpness comes first.
+    const reluctant = createGovernor();
+    run(reluctant, 80, 5000);
+    expect(reluctant.scale).toBe(0.8);
+  });
+
+  it('leaves a slightly slow device alone', () => {
+    // 45 frames a second is not worth softening the picture for.
+    const governor = createGovernor();
+    expect(run(governor, 22, 2000)).toEqual([]);
   });
 
   it('gives resolution back once there is headroom, but never beyond full', () => {
@@ -44,11 +54,11 @@ describe('governor', () => {
   });
 
   it('does not chase its own tail between "too slow" and "comfortable"', () => {
-    // 15 ms is neither: nothing should change, in either direction.
+    // 20 ms is neither: nothing should change, in either direction.
     const governor = createGovernor();
     run(governor, 40, 200);
     const lowered = governor.scale;
-    expect(run(governor, 15, 2000)).toEqual([]);
+    expect(run(governor, 20, 2000)).toEqual([]);
     expect(governor.scale).toBe(lowered);
   });
 

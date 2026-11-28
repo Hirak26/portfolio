@@ -1,20 +1,23 @@
 // The realm as the visitor meets it: the 3D world on a canvas, and over it
-// the title, a nameplate for every place, and the way back to the scroll.
+// the title, a nameplate for every place, the page for whichever place the
+// camera has flown to, and the way back to the scroll.
 //
 // The world itself (three.js and everything built on it) is loaded only when
 // this mounts, so visitors who get the scroll never download it.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { disclaimer, profile, realm } from '../content';
 import type { PlaceId } from '../content';
 import type { Quality } from '../system/capabilities';
 import { debug } from '../system/debug';
 import { releaseShutter } from '../system/shutter';
 import type { World } from '../world/world';
+import { PlacePanel } from './PlacePanel';
 import './realm.css';
 
 type Phase = 'raising' | 'risen';
 
+const order = realm.map((place) => place.id);
 const placeById = new Map(realm.map((place) => [place.id, place]));
 
 // Worlds are built one at a time. If this component is mounted, unmounted and
@@ -41,6 +44,10 @@ export function Realm(props: {
   const [phase, setPhase] = useState<Phase>('raising');
   const [places, setPlaces] = useState<readonly PlaceId[]>([]);
   const [backend, setBackend] = useState<World['backend'] | null>(null);
+  // True while the opening sequence is playing.
+  const [opening, setOpening] = useState(true);
+  // The place the camera has been sent to, if any.
+  const [attending, setAttending] = useState<PlaceId | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -56,18 +63,27 @@ export function Realm(props: {
 
         let spots = new Float32Array(0);
         let frames = 0;
+        let wasOpening = true;
         const widths = new Map<PlaceId, number>();
         const placed: { left: number; right: number; top: number; bottom: number }[] = [];
         const PLATE_HEIGHT = 22;
         const STEM = 11;
+
         const built = await createWorld({
           canvas,
           quality,
           freezeAt: debug.freezeAt,
+          attend: debug.attend,
           forceWebGL: debug.forceWebGL,
           onFrame() {
             const current = worldRef.current;
             if (!current) return;
+
+            if (wasOpening && !current.opening) {
+              wasOpening = false;
+              setOpening(false);
+            }
+
             // Move the nameplates by hand: going through React 60 times a second would be waste.
             if (spots.length !== current.places.length * 3) spots = new Float32Array(current.places.length * 3);
             current.locate(spots);
@@ -120,6 +136,8 @@ export function Realm(props: {
         worldRef.current = built;
         setPlaces(built.places);
         setBackend(built.backend);
+        setOpening(built.opening);
+        setAttending(built.attending);
         setPhase('risen');
         console.info(`realm: ${built.backend}, ${quality.tier}; ${built.startup.map(([step, ms]) => `${step} ${ms} ms`).join(', ')}`);
       })
@@ -140,17 +158,81 @@ export function Realm(props: {
     worldRef.current?.setRunning(active);
   }, [active, phase]);
 
+  /** Send the camera to a place (or, with null, back to the whole map). */
+  const attend = useCallback((place: PlaceId | null) => {
+    const world = worldRef.current;
+    if (!world) return;
+    // Choosing a place during the opening ends the opening.
+    if (place && world.opening) world.skipOpening();
+    world.attend(place);
+    setAttending(place);
+  }, []);
+
+  const skip = useCallback(() => {
+    worldRef.current?.skipOpening();
+    setOpening(false);
+  }, []);
+
+  // The pointer leans the camera, and shows a hand over anything that can be chosen.
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     const onMove = (event: PointerEvent) => {
-      worldRef.current?.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
+      const world = worldRef.current;
+      if (!world) return;
+      world.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
+      const box = canvas.getBoundingClientRect();
+      canvas.style.cursor = world.pick(event.clientX - box.left, event.clientY - box.top) ? 'pointer' : '';
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
+  // Keys: Escape steps back, arrows walk from place to place, and any of the
+  // usual "get on with it" keys ends the opening.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      const world = worldRef.current;
+      if (!world || event.metaKey || event.ctrlKey || event.altKey) return;
+      const typing = event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+      if (typing) return;
+      if (world.opening && (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter')) {
+        // Leave Enter and Space alone when they are pressing a button.
+        if (event.key !== 'Escape' && event.target instanceof HTMLElement && /^(BUTTON|A)$/.test(event.target.tagName)) return;
+        event.preventDefault();
+        skip();
+      } else if (event.key === 'Escape' && world.attending) {
+        attend(null);
+      } else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && !world.opening) {
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const at = world.attending ? order.indexOf(world.attending) : step > 0 ? -1 : 0;
+        attend(order[(at + step + order.length) % order.length] as PlaceId);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, attend, skip]);
+
+  const onCanvasClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    const world = worldRef.current;
+    if (!world) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const hit = world.pick(event.clientX - box.left, event.clientY - box.top);
+    if (hit) attend(hit);
+    // A click on open table steps back from a close-up.
+    else if (world.attending) attend(null);
+  };
+
   return (
-    <div className="realm" data-phase={phase} aria-hidden={!active}>
-      <canvas ref={canvasRef} className="realm-canvas" aria-hidden="true" />
+    <div
+      className="realm"
+      data-phase={phase}
+      data-opening={opening && phase === 'risen' ? '' : undefined}
+      data-attending={attending ?? undefined}
+      aria-hidden={!active}
+    >
+      <canvas ref={canvasRef} className="realm-canvas" aria-hidden="true" onClick={onCanvasClick} />
 
       <nav className="realm-plates" aria-label="Places on the map">
         {places.map((id) => {
@@ -167,7 +249,7 @@ export function Realm(props: {
               }}
               onClick={(event) => {
                 event.preventDefault();
-                onReadScroll(id);
+                attend(id);
               }}
             >
               <span className="plate-name">{place.name}</span>
@@ -189,11 +271,20 @@ export function Realm(props: {
           <button type="button" className="realm-button" onClick={() => onReadScroll()}>
             Read the scroll
           </button>
+          {opening && phase === 'risen' && (
+            <button type="button" className="realm-button realm-skip" onClick={skip}>
+              Skip the opening
+            </button>
+          )}
           <p className="realm-status" role="status">
-            {phase === 'raising' ? 'Raising the realm…' : 'Every place on the map opens its page in the scroll.'}
+            {phase === 'raising' ? 'Raising the realm…' : opening ? '' : 'Choose any place on the map to visit it.'}
           </p>
         </div>
       </header>
+
+      {attending && (
+        <PlacePanel id={attending} onClose={() => attend(null)} onGo={attend} onReadScroll={(place) => onReadScroll(place)} />
+      )}
 
       <footer className="realm-foot">
         <p>{disclaimer.split('. ').slice(0, 1).join('')}.</p>

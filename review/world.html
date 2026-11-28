@@ -33,12 +33,15 @@
     <div id="hud"></div>
     <!-- The bare 3D world with nothing over it, for building and checking it.
            ?t=4.2      hold the clock at 4.2 s (omit to let it run)
+           ?at=<place> attend to a place, as if it had been clicked (e.g. winterfell)
+           ?since=1.6  with ?at: as if it had been clicked that many seconds ago (to catch the flight and salute)
            ?tier=…     candle | torch | wildfire
            ?webgl      force the WebGL 2 backend
            ?hud        show timings
            ?view=x,y,z,tx,ty,tz   look from one point at another
            ?without=reflections,shadows,post,fog   switch features off, to measure their cost
            ?bench      let the opening play, then report frame times over the next three seconds
+           ?still      begin with the opening already over
            ?hold=<id>  photograph when ready (scripts/shot.mjs --hold) -->
     <script type="module">
       import '@fontsource/cinzel/700.css';
@@ -81,6 +84,9 @@
 
       const bench = { on: params.has('bench'), last: 0, gaps: [] };
 
+      // ?still: begin with everything already assembled, as a visitor who prefers reduced motion would.
+      if (params.has('still')) quality = { ...quality, motion: 'cuts' };
+
       const started = performance.now();
       let frames = 0;
       let ready = 0;
@@ -91,6 +97,8 @@
           quality,
           freezeAt: frozen ? Number(params.get('t')) : undefined,
           forceWebGL: params.has('webgl'),
+          attend: params.get('at') ?? undefined,
+          attendedFor: params.has('since') ? Number(params.get('since')) : undefined,
           without: Object.fromEntries((params.get('without') ?? '').split(',').filter(Boolean).map((name) => [name, true])),
           view: (() => {
             const v = (params.get('view') ?? '').split(',').map(Number);
@@ -103,7 +111,7 @@
               hud.textContent = `${world.backend} · ${quality.tier} · t=${time.toFixed(2)} · ready in ${ready.toFixed(0)} ms`;
             }
             // Frame pacing, measured once everything has finished moving into place.
-            if (bench.on && time > 8.5) {
+            if (bench.on && time > 22) {
               const now = performance.now();
               if (bench.last) bench.gaps.push(now - bench.last);
               bench.last = now;
@@ -115,7 +123,9 @@
                   `bench: ${quality.tier} on ${world.backend} at ${innerWidth}x${innerHeight}: ` +
                     `mean ${mean.toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps), ` +
                     `median ${sorted[90].toFixed(1)} ms, 95th percentile ${sorted[171].toFixed(1)} ms, ` +
-                    `resolution ${(world.resolution * 100).toFixed(0)}%`,
+                    `resolution ${(world.resolution * 100).toFixed(0)}%; ` +
+                    `main thread per frame: posing ${world.cost.pose.toFixed(1)} ms, drawing ${world.cost.draw.toFixed(1)} ms; ` +
+                    `${world.triangles.toLocaleString('en-US')} triangles in ${world.calls} draw calls`,
                 );
                 releaseShutter();
               }

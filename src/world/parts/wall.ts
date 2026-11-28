@@ -85,6 +85,7 @@ export function createWall(materials: Materials): Part {
 
       // The cage appears once the Wall stands, then rides slowly up and down.
       rails.visible = time > wallDone - 0.3;
+      rampart.visible = time > INTRO.wall.start - 0.1;
       const ride = Math.sin((time - wallDone) * 0.35) * 0.5 + 0.5;
       cage.position.set(cageX, PLAIN + 0.08 + ride * (HEIGHT - 0.3), face + 0.03);
     },

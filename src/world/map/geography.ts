@@ -184,18 +184,18 @@ export interface Site {
 
 /** Where each stop stands, and how much ground it takes. */
 export const SITES: Record<PlaceId, Site> = {
-  weirwood: { at: [-0.8, -10.9], radius: 0.4 },
+  weirwood: { at: [-0.8, -10.9], radius: 0.5 },
   'the-wall': { at: [0.3, -8.38], radius: 0.55 },
   winterfell: { at: [-0.9, -6.3], radius: 0.9 },
-  riverlands: { at: [-1.6, -0.55], radius: 0.4 },
-  crossroads: { at: [0.9, -1.05], radius: 0.4 },
+  riverlands: { at: [-1.65, -0.55], radius: 0.55 },
+  crossroads: { at: [0.9, -1.05], radius: 0.48 },
   'kings-landing': { at: [1.5, 2.3], radius: 1.0 },
-  'street-of-steel': { at: [-0.45, 3.5], radius: 0.4 },
-  'iron-throne': { at: [1.25, 4.65], radius: 0.4 },
-  dragonstone: { at: [3.95, 1.5], radius: 0.4 },
-  citadel: { at: [-2.85, 7.45], radius: 0.4 },
-  'water-gardens': { at: [2.95, 8.2], radius: 0.4 },
-  braavos: { at: [5.45, -3.75], radius: 0.4 },
+  'street-of-steel': { at: [-0.5, 3.55], radius: 0.5 },
+  'iron-throne': { at: [1.25, 4.75], radius: 0.5 },
+  dragonstone: { at: [3.95, 1.5], radius: 0.52 },
+  citadel: { at: [-2.85, 7.45], radius: 0.55 },
+  'water-gardens': { at: [2.9, 8.2], radius: 0.58 },
+  braavos: { at: [5.3, -3.75], radius: 0.55 },
 };
 
 /** Shortest distance from a point to a polyline. */

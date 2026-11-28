@@ -266,6 +266,330 @@ html[data-mode='realm'] .realm {
   opacity: 1;
 }
 
+/* ---- While a place is being visited --------------------------------------- */
+
+/* The title steps aside for the place's own page, and the other nameplates go. */
+.realm-title,
+.realm-plates {
+  transition: opacity 0.5s ease;
+}
+
+.realm[data-attending] .realm-title,
+.realm[data-attending] .realm-plates {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.realm[data-attending] .plate {
+  pointer-events: none;
+}
+
+.realm-skip {
+  border-color: rgb(184 146 90 / 0.5);
+  background: transparent;
+  color: var(--vellum-300);
+}
+
+/* During the opening nothing competes with it but the name and the ways out. */
+.realm[data-opening] .realm-styled,
+.realm[data-opening] .realm-plain,
+.realm[data-opening] .realm-words {
+  opacity: 0;
+}
+
+.realm-styled,
+.realm-plain,
+.realm-words {
+  transition: opacity 1.2s ease;
+}
+
+/* ---- A place's page ------------------------------------------------------ */
+
+.place-panel {
+  position: absolute;
+  z-index: 4;
+  left: clamp(1rem, 3.2vw, 3.5rem);
+  top: 50%;
+  width: min(31rem, 40vw);
+  max-height: min(46rem, calc(100vh - 5.5rem));
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  color: var(--gall-900);
+  background:
+    linear-gradient(90deg, rgb(120 84 40 / 0.1), transparent 14%, transparent 86%, rgb(120 84 40 / 0.12)),
+    linear-gradient(180deg, var(--vellum-50), var(--vellum-100));
+  box-shadow:
+    0 0 0 1px rgb(60 40 20 / 0.5),
+    inset 0 0 3rem rgb(120 84 40 / 0.16),
+    0 2rem 4rem -1rem rgb(0 0 0 / 0.85);
+  animation: panel-arrive 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes panel-arrive {
+  from {
+    opacity: 0;
+    transform: translate(-1.5rem, -50%);
+  }
+}
+
+.panel-scroll {
+  overflow-y: auto;
+  padding: 1.6rem 1.8rem 1.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-700) transparent;
+}
+
+.panel-plain {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gall-400);
+}
+
+.place-panel h2 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  outline: none;
+}
+
+.panel-quote {
+  margin: 0.9rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--oxblood-500);
+  font-size: 1.12rem;
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.panel-quote cite {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-style: normal;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gall-400);
+}
+
+.panel-gloss {
+  margin: 0.6rem 0 0;
+  font-size: 1rem;
+  color: var(--gall-600);
+}
+
+.panel-lede {
+  margin: 1.1rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.panel-entry {
+  margin-top: 1.3rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgb(125 95 51 / 0.35);
+}
+
+.panel-entry h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.panel-meta {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--gall-600);
+}
+
+.panel-entry ul {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-entry li {
+  position: relative;
+  padding-left: 1.15rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.panel-entry li + li {
+  margin-top: 0.45rem;
+}
+
+.panel-entry li::before {
+  content: '';
+  position: absolute;
+  left: 0.12rem;
+  top: 0.62em;
+  width: 0.34rem;
+  height: 0.34rem;
+  background: var(--oxblood-500);
+  transform: rotate(45deg);
+}
+
+.panel-entry p {
+  margin: 0.5rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.panel-seats b,
+.panel-chain b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.panel-seats span,
+.panel-chain span {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--gall-600);
+}
+
+/* The chain's links take their metal's colour in place of the usual marker. */
+.panel-chain li::before {
+  left: 0;
+  top: 0.32em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0.14rem solid var(--metal);
+  border-radius: 50%;
+  background: none;
+  transform: none;
+}
+
+.panel-portrait {
+  margin: 1.2rem auto 0;
+  width: min(13rem, 62%);
+  text-align: center;
+}
+
+/* A gilt frame: bands of brass, light on the upper left, shadow on the lower right. */
+.panel-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0.55rem solid;
+  border-color: #d9bb7c #8c6a36 #6f5127 #c9a560;
+  outline: 1px solid #3d2a12;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    0 0 0 0.16rem #5a4020,
+    0 0 0 0.26rem #c7a565,
+    0 0.8rem 1.4rem -0.3rem rgb(0 0 0 / 0.7);
+}
+
+.panel-portrait figcaption {
+  margin-top: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.panel-portrait figcaption span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--oxblood-700);
+}
+
+.panel-runs {
+  margin: 1.3rem 0 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px dashed rgb(125 95 51 / 0.6);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--gall-600);
+}
+
+.panel-runs b {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--oxblood-700);
+}
+
+.panel-link {
+  margin: 1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.panel-link a,
+.panel-contact a {
+  color: var(--oxblood-700);
+}
+
+.panel-address {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.panel-nav {
+  display: flex;
+  gap: 1px;
+  border-top: 1px solid rgb(60 40 20 / 0.45);
+  background: rgb(60 40 20 / 0.45);
+}
+
+.panel-nav button {
+  flex: 1 1 0;
+  padding: 0.75rem 0.4rem 0.68rem;
+  border: 0;
+  background: var(--vellum-200);
+  color: var(--gall-900);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.panel-nav button:hover,
+.panel-nav button:focus-visible {
+  background: var(--oxblood-700);
+  color: var(--vellum-50);
+  outline: none;
+}
+
+.panel-nav .panel-back {
+  flex: 0 0 auto;
+  padding-inline: 1rem;
+  background: var(--vellum-300);
+}
+
 /* ---- Foot ---------------------------------------------------------------- */
 
 .realm-foot {
@@ -378,6 +702,30 @@ html[data-mode='realm'] .realm {
     padding: 0.18rem 0.4rem 0.14rem;
   }
 
+  .place-panel {
+    left: 0.5rem;
+    right: 0.5rem;
+    top: auto;
+    bottom: 0.5rem;
+    width: auto;
+    max-height: 56vh;
+    transform: none;
+    animation-name: sheet-arrive;
+  }
+
+  .panel-scroll {
+    padding: 1.1rem 1.15rem 0.9rem;
+  }
+
+  .panel-nav button {
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+  }
+
+  .realm[data-attending] .realm-foot {
+    display: none;
+  }
+
   .realm-foot {
     left: 1rem;
     right: 1rem;
@@ -389,9 +737,20 @@ html[data-mode='realm'] .realm {
   }
 }
 
+@keyframes sheet-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .realm-canvas {
     transition-duration: 0.01s;
+  }
+
+  .place-panel {
+    animation: none;
   }
 
   .realm[data-phase='raising'] .realm-status {

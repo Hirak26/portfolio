@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { chain, chronicle, disclaimer, honors, profile, realm, roles, schooling, works } from '../content';
 import type { PlaceId, Quote } from '../content';
+import portrait from '../assets/portrait.webp';
 import { Diagnostics } from '../system/Diagnostics';
 import { Emblem } from './Emblem';
 
@@ -91,6 +92,9 @@ export function Scroll() {
               </li>
             ))}
           </ul>
+          <figure className="likeness">
+            <img src={portrait} alt="Hirak Modi, painted in oils" width={520} height={650} loading="lazy" />
+          </figure>
           <p className="summary">{profile.summary}</p>
         </header>
 

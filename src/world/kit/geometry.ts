@@ -24,18 +24,109 @@ export function paint<T extends THREE.BufferGeometry>(geometry: T, colour: Paint
   return geometry;
 }
 
+/** What a painted surface is made of. The material draws a matching pattern on it, close up. */
+export const SURFACE = {
+  plain: 0,
+  /** Coursed stone: horizontal beds and staggered joints. */
+  masonry: 1,
+  /** Overlapping roof tiles or slates. */
+  tiles: 2,
+  /** Upright timber planks. */
+  planks: 3,
+  /** Something that gives off light: a window with a fire behind it, a flame, a beacon. */
+  lit: 4,
+} as const;
+
+/** Mark what a part is made of, and (for cloth) how far it sways. Returns the same geometry. */
+export function made<T extends THREE.BufferGeometry>(geometry: T, surface: number, sway = 0): T {
+  const count = geometry.getAttribute('position').count;
+  const look = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    look[i * 2] = surface;
+    look[i * 2 + 1] = sway;
+  }
+  geometry.setAttribute('look', new THREE.BufferAttribute(look, 2));
+  return geometry;
+}
+
+/**
+ * How one part of a model arrives. A model does not appear whole: each wall
+ * segment, tower tier and roof has its own cue, and the material's vertex
+ * shader moves it into place on that cue. So a castle can assemble itself
+ * piece by piece while remaining a single mesh.
+ */
+export interface Cue {
+  /** Seconds after its holdfast starts to unfold. */
+  at: number;
+  /** How long the move takes. */
+  over?: number;
+  /**
+   * `growing` stretches the part up from its own base (walls, houses, trees).
+   * `lifting` raises it whole from below (a tower's upper tier out of its
+   * lower one, a roof out of its walls).
+   */
+  by?: 'growing' | 'lifting';
+  /** For `lifting`: how far below its place it starts. Defaults to its own height. */
+  travel?: number;
+  /**
+   * For `growing`: the height it grows from. Defaults to its own lowest point.
+   * Give a wall's base to something set into the wall (a window, an arrow
+   * slit), so that it stretches with the wall instead of on its own.
+   */
+  base?: number;
+}
+
+/** Give a part its cue. Returns the same geometry. */
+export function arrives<T extends THREE.BufferGeometry>(geometry: T, cue: Cue): T {
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox as THREE.Box3;
+  const lifting = cue.by === 'lifting';
+  const reference = lifting ? (cue.travel ?? box.max.y - box.min.y) : (cue.base ?? box.min.y);
+  const count = geometry.getAttribute('position').count;
+  const data = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    data[i * 4] = cue.at;
+    data[i * 4 + 1] = cue.over ?? 0.45;
+    data[i * 4 + 2] = reference;
+    data[i * 4 + 3] = lifting ? 1 : 0;
+  }
+  geometry.setAttribute('cue', new THREE.BufferAttribute(data, 4));
+  return geometry;
+}
+
+/** Give several parts the same cue. */
+export function allArrive(parts: THREE.BufferGeometry[], cue: Cue): THREE.BufferGeometry[] {
+  for (const part of parts) arrives(part, cue);
+  return parts;
+}
+
+const KEPT = new Set(['position', 'normal', 'color', 'look', 'cue']);
+
 /**
  * Fuse painted parts into one geometry. Parts are flattened to plain triangle
- * lists with position, normal and colour only, so anything can be merged with
- * anything. The parts themselves are disposed.
+ * lists carrying position, normal, colour, surface and cue, so anything can be
+ * merged with anything; a part without a cue is simply there from the start.
+ * The parts themselves are disposed.
  */
 export function fuse(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const flat = parts.map((part) => {
     const plain = part.index ? part.toNonIndexed() : part;
     for (const name of Object.keys(plain.attributes)) {
-      if (name !== 'position' && name !== 'normal' && name !== 'color') plain.deleteAttribute(name);
+      if (!KEPT.has(name)) plain.deleteAttribute(name);
     }
+    // toNonIndexed carries custom attributes across, so anything set on the part is still here.
     if (!plain.getAttribute('color')) paint(plain, 0xffffff);
+    if (!plain.getAttribute('look')) made(plain, SURFACE.plain);
+    if (!plain.getAttribute('cue')) {
+      const count = plain.getAttribute('position').count;
+      const data = new Float32Array(count * 4);
+      // A cue long past: the part is in place at any time the shader is asked about.
+      for (let i = 0; i < count; i++) {
+        data[i * 4] = -100;
+        data[i * 4 + 1] = 1;
+      }
+      plain.setAttribute('cue', new THREE.BufferAttribute(data, 4));
+    }
     if (plain !== part) part.dispose();
     return plain;
   });

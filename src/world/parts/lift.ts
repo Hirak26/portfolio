@@ -1,30 +1,38 @@
 // The mechanism every holdfast arrives on. A toothed brass collar sits on the
 // ground around a shaft; a pinion beside it turns the collar; and as the
 // collar winds, a platform climbs the shaft carrying the holdfast, which then
-// unfolds stage by stage: walls first, towers after, spires last.
+// assembles itself part by part (see kit/materials.ts for how).
 
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PlaceId } from '../../content/types';
-import { INTRO, riseStart } from '../choreography';
 import { gearGeometry, setGearAngle } from '../kit/geometry';
 import type { Materials } from '../kit/materials';
 import type { Site } from '../map/geography';
 import { PLAIN } from '../map/heightfield';
-import { easeOutBack, easeOutCubic, lerp, span } from '../math/ease';
-import { centreDistance, drivenAngle, gearDims, type GearSpec } from '../math/gear';
+import { easeOutBack, easeOutCubic, span } from '../math/ease';
+import { centreDistance, drivenAngle, type GearSpec } from '../math/gear';
 import { seedFrom } from '../math/rng';
-import { disposeGeometries, type Part } from './part';
+import type { Holdfast } from './models/kit';
+import { disposeGeometries } from './part';
 
-/** What stands on a lift. */
-export interface Holdfast {
-  /** Meshes in the order they unfold: foundations, then towers, then the last flourishes. */
-  stages: THREE.Mesh[];
-}
-
-export interface Lift extends Part {
+export interface Lift {
   id: PlaceId;
+  object: THREE.Object3D;
+  site: Site;
   /** A point just above the holdfast's highest roof once it has risen, for its nameplate. */
   crown: THREE.Vector3;
+  /** Height of the holdfast above the ground, for framing it. */
+  height: number;
+  /** Seconds from the start of its rise until the last part is in place. */
+  span: number;
+  /**
+   * Pose the mechanism `since` seconds after it began to rise (negative
+   * before it has). `flourish` is 0 to 1 through a salute: the collar takes a
+   * turn and the upper works drop and re-seat.
+   */
+  pose(since: number, flourish: number): void;
+  dispose(): void;
 }
 
 const MODULE = 0.04;
@@ -32,6 +40,10 @@ const COLLAR_THICKNESS = 0.07;
 const PINION: GearSpec = { teeth: 8, module: MODULE };
 /** How many times the collar turns while it winds the platform up. */
 const COLLAR_TURNS = 0.75;
+/** Seconds the platform takes to climb its shaft. */
+export const CLIMB = 0.9;
+/** The holdfast starts assembling a little before the platform seats. */
+const UNFOLD_LEAD = 0.45;
 
 export function createLift(id: PlaceId, site: Site, holdfast: Holdfast, materials: Materials): Lift {
   const group = new THREE.Group();
@@ -40,70 +52,62 @@ export function createLift(id: PlaceId, site: Site, holdfast: Holdfast, material
 
   // The collar: a ring gear whose bore is the mouth of the shaft.
   const collarSpec: GearSpec = { teeth: Math.round((2 * (site.radius + 0.062)) / MODULE), module: MODULE };
-  const collar = new THREE.Mesh(
-    gearGeometry(collarSpec, { thickness: COLLAR_THICKNESS, inner: site.radius + 0.004 }),
-    materials.brass,
-  );
+  const collar = new THREE.Mesh(gearGeometry(collarSpec, { thickness: COLLAR_THICKNESS, inner: site.radius + 0.004 }), materials.brass);
   collar.position.y = PLAIN + COLLAR_THICKNESS;
   group.add(collar);
 
   // The pinion that drives it, set at a bearing that differs from site to site.
   const bearing = ((seedFrom(id) % 360) * Math.PI) / 180;
   const reach = centreDistance(collarSpec, PINION);
-  const pinion = new THREE.Mesh(gearGeometry(PINION, { thickness: COLLAR_THICKNESS * 0.85 }), materials.brass);
+  // Its hub is fused onto it: one object to draw instead of two.
+  const hub = new THREE.CylinderGeometry(0.03, 0.036, 0.05, 10);
+  hub.translate(0, 0.02, 0);
+  const pinionShape = mergeGeometries([gearGeometry(PINION, { thickness: COLLAR_THICKNESS * 0.85 }), hub], false);
+  const pinion = new THREE.Mesh(pinionShape ?? hub, materials.brass);
   pinion.position.set(Math.cos(bearing) * reach, PLAIN + COLLAR_THICKNESS * 0.85, Math.sin(bearing) * reach);
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.05, 10), materials.bronze);
-  axle.position.set(pinion.position.x, PLAIN + COLLAR_THICKNESS + 0.012, pinion.position.z);
-  group.add(pinion, axle);
+  group.add(pinion);
 
-  // The carriage: platform and holdfast, travelling together.
+  // The carriage: the holdfast on its platform (which is part of its mesh).
   const carriage = new THREE.Group();
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(site.radius, site.radius, 0.12, 40), materials.bronze);
-  platform.position.y = -0.06;
-  carriage.add(platform);
-
-  let height = 0;
-  for (const stage of holdfast.stages) {
-    stage.castShadow = true;
-    stage.receiveShadow = true;
-    stage.geometry.computeBoundingBox();
-    height = Math.max(height, stage.geometry.boundingBox?.max.y ?? 0);
-    carriage.add(stage);
-  }
+  carriage.add(holdfast.mesh);
   group.add(carriage);
 
-  // Far enough down that the tallest roof starts below the lip of the shaft.
-  const drop = height + 0.1;
-  const start = riseStart(id);
-  const duration = INTRO.rise.duration;
+  holdfast.mesh.geometry.computeBoundingBox();
+  const height = holdfast.mesh.geometry.boundingBox?.max.y ?? 0.3;
+  // Far enough down that nothing shows above the lip of the shaft before the climb.
+  const drop = 0.35;
 
   return {
     id,
     object: group,
-    crown: new THREE.Vector3(site.at[0], PLAIN + height + 0.14, site.at[1]),
-    pose(time) {
-      const lifted = easeOutBack(span(time, start, duration * 0.7), 0.05);
+    site,
+    height,
+    span: CLIMB - UNFOLD_LEAD + holdfast.span,
+    crown: new THREE.Vector3(site.at[0], PLAIN + height + 0.12, site.at[1]),
+    pose(since, flourish) {
+      const lifted = easeOutBack(span(since, 0, CLIMB), 0.04);
       carriage.position.y = PLAIN - drop * (1 - lifted);
+      carriage.visible = since > -0.2;
 
-      // The collar winds as the platform climbs, and stops the moment it seats.
-      const wound = easeOutCubic(span(time, start, duration * 0.72));
-      const collarAngle = (wound - 1) * COLLAR_TURNS * Math.PI * 2;
+      // The collar winds as the platform climbs and stops the moment it seats;
+      // a salute sends it round once more.
+      const wound = easeOutCubic(span(since, 0, CLIMB));
+      const salute = flourish > 0 ? easeOutCubic(flourish) : 0;
+      const collarAngle = ((wound - 1) * COLLAR_TURNS + salute) * Math.PI * 2;
       setGearAngle(collar, collarAngle);
       setGearAngle(pinion, drivenAngle(collarSpec, collarAngle, PINION, bearing));
 
-      holdfast.stages.forEach((stage, i) => {
-        const unfolded = easeOutBack(span(time, start + duration * (0.42 + i * 0.13), duration * 0.42), 0.12);
-        stage.scale.y = lerp(0.1, 1, unfolded);
-      });
+      // The holdfast's own clock. In a salute it is wound back partway and
+      // run forward again, so the towers drop and re-seat.
+      let unfold = since - (CLIMB - UNFOLD_LEAD);
+      if (flourish > 0 && flourish < 1) {
+        const rewound = holdfast.span * 0.3;
+        unfold = Math.min(unfold, rewound + (holdfast.span - rewound) * flourish * 1.02);
+      }
+      holdfast.mesh.userData.unfold = unfold;
     },
     dispose() {
       disposeGeometries(group);
     },
   };
-}
-
-/** Radius a lift's machinery reaches from its centre, for anything that must keep clear of it. */
-export function liftFootprint(site: Site): number {
-  const collar: GearSpec = { teeth: Math.round((2 * (site.radius + 0.062)) / MODULE), module: MODULE };
-  return centreDistance(collar, PINION) + gearDims(PINION).outerRadius;
 }

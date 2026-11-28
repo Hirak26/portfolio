@@ -56,8 +56,22 @@ about 15 seconds; run them one at a time, since several at once time out on this
   `?without=reflections,shadows,post,fog` switches features off, `?webgl` forces the fallback.
 - Motion cannot be watched from here, only stills at chosen moments. Say so when reporting on
   anything animated; Hirak has to judge the motion himself.
-- Timings on this laptop swing by a factor of two or three between runs, because other
-  applications are busy. Never conclude anything from one measurement.
+- Timings on this laptop swing by a factor of two or three between runs, and after an hour of
+  work it throttles (the CPU was seen clocked down to 1.4 GHz, and even `review/gpu.html` fell to
+  32 fps). Never conclude anything from one measurement or from comparing against an earlier
+  session. To judge a change, serve the previous commit from a `git worktree` on another port
+  and benchmark both in the same minute.
+- `?at=<place>` opens with the camera at a place; `&since=1.7` catches the flight and salute
+  partway; `?still` starts with the opening already over.
+
+## What Hirak judges it on
+
+His review of Stage 1 (2026-11-28): the look was right, but the animation and the clarity of
+the models needed to be much better. He wants close-up shots of buildings assembling, as in the show's
+title sequence, and something to happen when a place is clicked. So: models must hold up in
+close-up (surface detail, lit windows, sharp shadows), every part should arrive with its own
+motion, and the picture must stay sharp. Never trade resolution away lightly: the governor's
+floor is 80% for this reason.
 
 ## The world's rules
 
@@ -69,6 +83,10 @@ about 15 seconds; run them one at a time, since several at once time out on this
   `scene.environment`, which lights everything evenly and washes out the shadows.
 - New standard materials are expensive at start-up (each adds shader modules and pipelines).
   Prefer painting vertices and using `materials.painted`.
+- A model is a list of parts built with `parts/models/kit.ts`, each given a cue with `arrives`,
+  and turned into one mesh with `finish`. Do not add separate meshes to a holdfast. Tests in
+  `parts/models/models.test.ts` hold every model to a triangle budget and a time limit.
+- Keep draw calls down: anything that does not move on its own is merged with its neighbours.
 - On the WebGL 2 backend the world runs without bloom or reflections, and on Windows without
   WebGPU the scroll is shown first: shader compilation there took between 7 and 55 seconds.
 

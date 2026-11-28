@@ -13,8 +13,18 @@ export const LAMP_POSITION = new THREE.Vector3(0.4, 4.55, -2.6);
 export interface Lighting {
   group: THREE.Group;
   pose(time: number): void;
+  /**
+   * Fit the shadows to what the camera is looking at: a square of the table
+   * `reach` across each way from `centre`. A close-up gets the whole shadow
+   * map to itself, and with it shadows several times sharper. `redraw` says
+   * whether anything that casts a shadow has moved since the last frame.
+   */
+  frame(centre: THREE.Vector3, reach: number, redraw: boolean): void;
   dispose(): void;
 }
+
+/** Direction the key light comes from, as an offset from whatever it is aimed at. */
+const KEY_FROM = new THREE.Vector3(-12.6, 10.5, 5);
 
 export function createLighting(quality: Quality): Lighting {
   const group = new THREE.Group();
@@ -29,24 +39,21 @@ export function createLighting(quality: Quality): Lighting {
   // left, so the faces turned toward the camera are lit and every shadow
   // falls across the view rather than out of sight behind its castle.
   const key = new THREE.DirectionalLight(0xffe6c9, 1);
-  key.position.set(-12, 10.5, 5);
-  key.target.position.set(0.6, 0, 0);
+  key.position.copy(KEY_FROM);
+  key.target.position.set(0, 0, 0);
   if (quality.shadows) {
     key.castShadow = true;
     const size = quality.tier === 'wildfire' ? 4096 : 2048;
     key.shadow.mapSize.set(size, size);
-    const frustum = key.shadow.camera;
-    frustum.left = -14;
-    frustum.right = 14;
-    frustum.top = 10;
-    frustum.bottom = -10;
-    frustum.near = 1;
-    frustum.far = 44;
-    key.shadow.bias = -0.0006;
-    key.shadow.normalBias = 0.03;
-    key.shadow.radius = 2.5;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 44;
+    key.shadow.radius = 2;
+    // Redrawn only when frame() says something has changed.
+    key.shadow.autoUpdate = false;
   }
   group.add(key, key.target);
+
+  const framed = { x: Number.NaN, z: Number.NaN, reach: Number.NaN };
 
   // The lamp's own glow, close and falling off fast: a pool of gold under it.
   const glow = new THREE.PointLight(0xffb469, 1, 26, 2);
@@ -87,19 +94,35 @@ export function createLighting(quality: Quality): Lighting {
       // The fill is the candles' doing, so it arrives when they are lit.
       fill.intensity = 0.5 * easeOutCubic(span(time, INTRO.candles.start, 1.6));
       frost.intensity = 9 * easeOutCubic(span(time, INTRO.wall.start, 2.2));
-
-      // Shadows are redrawn every frame only while things are still rising.
-      // Once the opening is over nothing that casts one moves, so the shadow
-      // map is drawn a last time and kept: a whole render pass saved per frame.
-      if (key.castShadow) {
-        const moving = time < INTRO.end + 0.2;
-        if (moving) {
-          key.shadow.autoUpdate = true;
-        } else if (key.shadow.autoUpdate) {
-          key.shadow.autoUpdate = false;
-          key.shadow.needsUpdate = true;
-        }
+    },
+    frame(centre, reach, redraw) {
+      if (!key.castShadow) return;
+      // Move the shadow's field of view only when the view has moved on
+      // noticeably: shifting it every frame makes shadow edges crawl.
+      const shifted =
+        !(Math.abs(centre.x - framed.x) < reach * 0.12) ||
+        !(Math.abs(centre.z - framed.z) < reach * 0.12) ||
+        !(Math.abs(reach - framed.reach) < reach * 0.12);
+      if (shifted) {
+        framed.x = centre.x;
+        framed.z = centre.z;
+        framed.reach = reach;
+        key.target.position.set(centre.x, 0, centre.z);
+        key.position.set(centre.x, 0, centre.z).add(KEY_FROM);
+        const frustum = key.shadow.camera;
+        frustum.left = -reach;
+        frustum.right = reach;
+        frustum.top = reach;
+        frustum.bottom = -reach;
+        frustum.updateProjectionMatrix();
+        // Bias in proportion to the size of a shadow texel, so a wide view
+        // does not speckle and a close one does not detach shadows from feet.
+        key.shadow.bias = -0.00004 * reach;
+        key.shadow.normalBias = 0.0022 * reach;
       }
+      // The shadow map is a whole extra render of the scene. Once nothing
+      // that casts a shadow is moving it is drawn a last time and kept.
+      if (shifted || redraw) key.shadow.needsUpdate = true;
     },
     dispose() {
       key.shadow.dispose?.();

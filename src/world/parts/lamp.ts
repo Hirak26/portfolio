@@ -3,6 +3,7 @@
 // built in the round, and the source of the hall's light.
 
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INTRO } from '../choreography';
 import { gearGeometry, setGearAngle } from '../kit/geometry';
 import type { Materials } from '../kit/materials';
@@ -51,20 +52,23 @@ export function createLamp(materials: Materials): Part {
 
   // A fixed outer meridian the whole instrument hangs in, and four spokes
   // carrying the horizon ring from it.
-  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.036, 6, 80), materials.bronze);
-  group.add(frame);
+  // None of it moves, so it is fused into one mesh.
+  const still: THREE.BufferGeometry[] = [new THREE.TorusGeometry(0.95, 0.036, 6, 80)];
   for (let i = 0; i < 4; i++) {
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), materials.bronze);
-    spoke.rotation.z = Math.PI / 2;
     const angle = (i / 4) * Math.PI * 2;
-    spoke.position.set(Math.cos(angle) * 0.86, 0, Math.sin(angle) * 0.86);
-    spoke.rotation.y = -angle;
-    group.add(spoke);
+    const spoke = new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6);
+    spoke.rotateZ(Math.PI / 2);
+    spoke.rotateY(-angle);
+    spoke.translate(Math.cos(angle) * 0.86, 0, Math.sin(angle) * 0.86);
+    still.push(spoke);
   }
   // The chain, going up out of the light.
-  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 9, 6), materials.bronze);
-  chain.position.y = 0.95 + 4.5;
-  group.add(chain);
+  const chain = new THREE.CylinderGeometry(0.02, 0.02, 9, 6);
+  chain.translate(0, 0.95 + 4.5, 0);
+  still.push(chain);
+  const frame = mergeGeometries(still, false);
+  if (frame) group.add(new THREE.Mesh(frame, materials.bronze));
+  for (const part of still) part.dispose();
 
   group.scale.setScalar(1.25);
 

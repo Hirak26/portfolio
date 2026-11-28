@@ -3,6 +3,7 @@
 // set the ratio and their teeth stay engaged.
 
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { color, float, mix, positionLocal, smoothstep, texture, time as shaderTime, uv, vec2 } from 'three/tsl';
 import { INTRO } from '../choreography';
 import { gearGeometry, setGearAngle } from '../kit/geometry';
@@ -80,12 +81,15 @@ export function createSea(materials: Materials, relief: Relief): Part {
     group.add(mesh);
     return mesh;
   });
-  // Brass caps over the axles.
-  for (const wheel of WHEELS) {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 16), materials.brass);
-    cap.position.set(wheel.at[0], WHEEL_DEPTH + 0.05, wheel.at[1]);
-    group.add(cap);
-  }
+  // Brass caps over the axles: they do not turn, so they are drawn as one.
+  const caps = WHEELS.map((wheel) => {
+    const cap = new THREE.CylinderGeometry(0.16, 0.2, 0.1, 16);
+    cap.translate(wheel.at[0], WHEEL_DEPTH + 0.05, wheel.at[1]);
+    return cap;
+  });
+  const merged = mergeGeometries(caps, false);
+  if (merged) group.add(new THREE.Mesh(merged, materials.brass));
+  for (const cap of caps) cap.dispose();
 
   // The water. The plane is laid flat with its top edge to the north, while
   // the chart's first row is the northernmost, hence the flipped v.

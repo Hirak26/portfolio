@@ -1,7 +1,14 @@
-// Keeps the realm smooth on hardware it has never met. The capability check
+// Keeps the realm usable on hardware it has never met. The capability check
 // at start-up is only a guess from what a device says about itself; this
-// watches what the device actually does, and trades resolution for frame rate
-// when frames start arriving late (and gives it back when there is headroom).
+// watches what the device actually does, and trades a little resolution for
+// frame rate when frames arrive badly late (and gives it back when there is
+// headroom).
+//
+// It is deliberately reluctant. This is a model to be looked at closely, and
+// a sharp picture at 40 frames a second serves that better than a soft one at
+// 60; and when a laptop is thermally throttled, lowering resolution was
+// measured to buy almost nothing. So it acts only below about 35 frames a
+// second, and never gives up more than a fifth of the resolution.
 //
 // Pure arithmetic over frame times, so the policy can be tested without a GPU.
 
@@ -27,12 +34,12 @@ export interface Governor {
 }
 
 export function createGovernor(options: GovernorOptions = {}): Governor {
-  const floor = options.floor ?? 0.5;
+  const floor = options.floor ?? 0.8;
   const size = options.window ?? 50;
-  // 60 fps is 16.7 ms a frame. Act when the average is clearly worse than
-  // that; restore only when it is clearly better, so the two never chase each other.
-  const tooSlow = options.tooSlow ?? 21;
-  const comfortable = options.comfortable ?? 12.5;
+  // Act when the average is clearly too slow; restore only when it is clearly
+  // comfortable, so the two never chase each other.
+  const tooSlow = options.tooSlow ?? 28;
+  const comfortable = options.comfortable ?? 15;
 
   let scale = 1;
   let sum = 0;
@@ -64,7 +71,7 @@ export function createGovernor(options: GovernorOptions = {}): Governor {
       if (mean > tooSlow) {
         // Pixel work scales with area, so aim the area at the frame budget
         // rather than creeping down a step at a time.
-        next = Math.max(floor, scale * Math.max(0.7, Math.sqrt(16.7 / mean)));
+        next = Math.max(floor, scale * Math.max(0.85, Math.sqrt(22 / mean)));
       } else if (mean < comfortable && scale < 1) {
         next = Math.min(1, scale * 1.1);
       }
