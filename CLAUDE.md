@@ -124,10 +124,17 @@ floor is 80% for this reason.
 Audio cannot be checked from here at all. Voice choices are Hirak's to make by ear, from
 `review/voices.html`. He chose `bm_lewis`, aged take, for the narrator (`tools/voice/narrator.json`).
 
-## Git
+## Git and the live site
 
 Each stage is built on its own branch (`stage-1-opening-scene`, …) and committed when the stage is
 done. `main` only ever holds stages Hirak has reviewed: fast-forward it once he approves.
+
+`origin` is `git@github.com:Hirak26/portfolio.git` (public). **Pushing `main` publishes the site**:
+Vercel builds it with `npm run build` (see `vercel.json`) and serves it at
+https://hirak-portfolio.vercel.app/. So push `main` only when a stage has been approved, and check
+the deployment afterwards (the commit's status on GitHub, then the live page). Stage branches may
+be pushed for Hirak to see on GitHub; Vercel gives each a preview address. The site that was
+there before House Modi is kept on the `old-site` branch.
 
 ## Hardware budget
 
