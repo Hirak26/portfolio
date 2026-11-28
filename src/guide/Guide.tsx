@@ -170,7 +170,7 @@ export function Guide(props: {
       narrator.prepare(STOPS[0] as PlaceId);
       narrator.play('opening');
       // …or shortly after, if the voice is slow to arrive.
-      timers.current.begin = window.setTimeout(() => world.begin(), 2500);
+      timers.current.begin = window.setTimeout(() => world.begin(), 6000);
     } else {
       // No opening to play (reduced motion): straight to the first place.
       world.begin();
