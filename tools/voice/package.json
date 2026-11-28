@@ -1,0 +1,13 @@
+{
+  "name": "house-modi-voice",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Offline narration pipeline: renders the narrator's lines to audio with an open-source neural voice. Kept apart from the site so its heavy dependencies never reach the browser bundle.",
+  "type": "module",
+  "scripts": {
+    "audition": "node audition.mjs"
+  },
+  "dependencies": {
+    "kokoro-js": "^1.2.1"
+  }
+}

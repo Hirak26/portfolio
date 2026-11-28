@@ -1,0 +1,26 @@
+node_modules/
+dist/
+dist-ssr/
+
+# Screenshots taken by scripts/shot.mjs while checking work
+.shots/
+
+# Review-only material (voice auditions and the like); never deployed
+review/voices/*.wav
+review/voices/manifest.json
+
+# Source material: the résumé and photos the site is built from, not part of it
+photo/
+/*.docx
+
+# Windows download markers that follow files into WSL
+*:Zone.Identifier
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+.vercel/
+*.log
+.DS_Store

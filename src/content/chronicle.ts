@@ -1,0 +1,80 @@
+import type { Post } from './types';
+
+/** Work experience, newest first. Wording follows the résumé. */
+export const chronicle: Post[] = [
+  {
+    id: 'mercor',
+    role: 'Software Engineer – AI Evaluation',
+    org: 'Mercor',
+    note: 'Contract',
+    start: 'September 2026',
+    end: 'Present',
+    current: true,
+    place: 'dragonstone',
+    roles: ['ai', 'software'],
+    deeds: [
+      'Design realistic software engineering tasks to train and benchmark agentic AI coding assistants across backend/API, web frontend, DevOps/cloud, data/DB, developer tooling, and AI-agent codebases at enterprise and personal scale.',
+      'Run multi-step interactive and asynchronous agent sessions in Linux (WSL/Ubuntu) to operate, analyze, build, and modify real codebases, writing prompts as casual requests, explicit specs, and error briefs calibrated to strict review standards.',
+      'Evaluate and compare AI-generated code for correctness, code quality, and requirement adherence, producing human preference data used to improve LLM coding performance.',
+    ],
+  },
+  {
+    id: 'gsd',
+    role: 'Assistant Instrumentation Specialist',
+    org: 'Gary Sanitary District',
+    start: 'September 2026',
+    end: 'Present',
+    current: true,
+    place: 'water-gardens',
+    roles: ['controls'],
+    deeds: [
+      'Program and support SCADA/HMI systems on Rockwell FactoryTalk with ControlLogix/CompactLogix PLCs, debugging PLC logic and control faults on plant process equipment alongside vendor controls engineers.',
+      'Developing an implementation proposal for an in-house OT cybersecurity program, assessing network segmentation across OT facilities and scoping intrusion detection (IDS) and monitoring for the plant SCADA network.',
+      'Define PLC and SCADA/HMI integration requirements for a new bar screen facility; installed an ABB paperless recorder digitizing plant flow and wet-well levels, and configure RTU telemetry and alarm-notification systems for lift stations.',
+    ],
+  },
+  {
+    id: 'purdue-water',
+    role: 'Graduate Research Assistant',
+    org: 'Purdue University Water Institute',
+    start: 'January 2025',
+    end: 'May 2026',
+    current: false,
+    place: 'the-wall',
+    roles: ['controls', 'ai', 'software'],
+    deeds: [
+      'Designed AI-driven intrusion detection systems (IDS) for industrial control systems (ICS) using LSTM-based anomaly detection, Isolation Forest, and statistical baselines, analyzing multivariate PLC sensor streams and control signals.',
+      'Implemented ICS network monitoring and protocol analysis for Modbus/TCP and OPC-UA communications using Wireshark and Python packet processing, identifying insecure configurations and abnormal command sequences.',
+      'Built secure data ingestion and monitoring platforms using Python (FastAPI), PostgreSQL, and AWS cloud services, enabling real-time logging and cybersecurity analysis of water treatment process data.',
+    ],
+  },
+  {
+    id: 'cloudfinity',
+    role: 'Software Engineer',
+    org: 'CloudFinity',
+    start: 'May 2022',
+    end: 'July 2024',
+    current: false,
+    place: 'riverlands',
+    roles: ['data', 'software', 'ai'],
+    deeds: [
+      'Designed and implemented scalable data pipelines using AWS (S3, Lambda, SQS), Kafka, Spark, Hive, and Snowflake, reducing data processing latency by 60–75% and enabling near real-time analytics.',
+      'Developed cloud-native microservices and REST APIs using Python and Node.js, deployed on AWS EC2 and Kubernetes, improving system throughput by 40% and supporting thousands of daily requests.',
+      'Built AI-powered data processing and prediction systems using Pandas, NumPy, Scikit-learn, and PyTorch, improving model accuracy by 15–25% and reducing manual analysis time by 50%.',
+    ],
+  },
+  {
+    id: 'datavizz',
+    role: 'Backend Development Intern',
+    org: 'DataVizz',
+    start: 'February 2022',
+    end: 'April 2022',
+    current: false,
+    place: 'kings-landing',
+    roles: ['software', 'data'],
+    deeds: [
+      'Developed scalable RESTful APIs and backend services using Python (Flask/FastAPI) and Node.js, supporting a cloud-based data intelligence platform processing 10K+ data records daily.',
+      'Designed ETL pipelines and optimized SQL queries in PostgreSQL and MongoDB, improving data processing performance by 30% and enabling faster analytics workflows.',
+    ],
+  },
+];

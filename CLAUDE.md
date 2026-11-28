@@ -1,0 +1,62 @@
+# House Modi — working notes
+
+Hirak Modi's portfolio: a Game of Thrones-themed clockwork realm. See `README.md` for the
+layout and the stage list.
+
+## How Hirak wants this built
+
+- **Staged.** Finish one stage, then stop and wait for his review. Never run ahead into the next.
+- **From scratch.** No templates, starters, UI kits or downloaded 3D models. Geometry is generated
+  in code. Libraries (three.js and the like) are fine as engines.
+- **As literal as possible.** Name real places, houses and characters from the story and quote
+  short lines, each credited. All art, models, music and voice are made for this site; never use
+  HBO's logo, map artwork, sigil artwork, soundtrack, screenshots or actor likenesses and voices.
+- **Free.** Hosting, AI assistant, narration and Web3 must all cost nothing to run.
+
+## Content rules
+
+- `src/content/` is the single source of truth, and it is written from
+  `Hirak_Modi_Resume_SWE.docx` plus his public GitHub. Do not add publications, and take nothing from the
+  earlier version of the site.
+- Every themed label has a plain one beside it ("The Riverlands · Data engineering"). A recruiter
+  who has never seen the show must still be able to read the page.
+- Contact email on the site is `hirak.modi2025@gmail.com`.
+- Target roles: Software Engineer, Data Engineer, AI/ML Software Engineer, Controls & SCADA
+  Software Engineer.
+
+## Commands
+
+```bash
+npm run dev          # dev server on :5173
+npm run build        # typecheck + bundle + prerender
+npm run typecheck
+npm test
+node scripts/shot.mjs http://localhost:5173/ --name=home   # screenshot via Windows Chrome → .shots/
+```
+
+## Checking visual work
+
+There is no browser inside WSL. `scripts/shot.mjs` drives Windows Chrome headless and writes a PNG
+you can open with the Read tool, and prints whatever the page logged to its console. A shot takes
+about 15 seconds; run them one at a time, since several at once time out on this laptop.
+
+- Long pages: `--full=12000` captures the page whole and slices it into tiles. Do not point a shot
+  at an `#anchor`; a scrolled headless capture comes out blank.
+- Phone width: Chrome will not open a window narrower than about 500px, so shoot
+  `http://localhost:5173/review/phone.html?w=390&h=5200` (the site inside a 390px iframe) with
+  `--width=500`.
+- To check the prerendered page and hydration, shoot the production build
+  (`npm run build && npm run preview`, port 4173). A clean run prints no console lines.
+
+Audio cannot be checked from here at all. Voice choices are Hirak's to make by ear, from
+`review/voices.html`. He chose `bm_lewis`, aged take, for the narrator (`tools/voice/narrator.json`).
+
+## Git
+
+Each stage is built on its own branch (`stage-1-opening-scene`, …) and committed when the stage is
+done. `main` only ever holds stages Hirak has reviewed: fast-forward it once he approves.
+
+## Hardware budget
+
+Hirak's laptop has an NVIDIA MX330 and Intel Iris Xe: roughly what a recruiter's laptop has. The
+realm must run smoothly on it. `src/system/capabilities.ts` picks the level of detail.

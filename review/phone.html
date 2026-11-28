@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phone-width harness — House Modi</title>
+    <style>
+      body {
+        margin: 0;
+        background: #333;
+      }
+      iframe {
+        display: block;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Desktop Chrome will not open a window narrower than about 500px, so a
+         phone layout cannot be captured directly. An iframe has no such limit:
+         the page inside sees a true phone-width viewport.
+         ?w=390&h=6000&path=/ -->
+    <script>
+      const q = new URLSearchParams(location.search);
+      const frame = document.createElement('iframe');
+      frame.width = q.get('w') ?? '390';
+      frame.height = q.get('h') ?? '6000';
+      frame.src = q.get('path') ?? '/';
+      frame.title = 'The site at phone width';
+      document.body.append(frame);
+    </script>
+  </body>
+</html>

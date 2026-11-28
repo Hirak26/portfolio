@@ -1,0 +1,9 @@
+{
+  "character": "The Three-Eyed Raven",
+  "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+  "voice": "bm_lewis",
+  "take": "aged",
+  "agedRatio": 0.92,
+  "speed": 0.95,
+  "chosen": "2026-11-28, by Hirak, by ear from review/voices.html"
+}

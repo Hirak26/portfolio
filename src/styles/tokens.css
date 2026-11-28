@@ -1,0 +1,41 @@
+/* The realm's materials. Every colour and face used anywhere on the site is
+   named here once, after the thing it is made of. */
+
+:root {
+  /* The war table and the dark around it */
+  --ink: #0b0806;
+  --oak-900: #120d09;
+  --oak-800: #1a130d;
+  --oak-700: #271c12;
+  --oak-500: #4a3522;
+
+  /* Brass: gears, rules, anything engraved */
+  --brass-300: #dcc089;
+  --brass-500: #b8925a;
+  --brass-700: #7d5f33;
+
+  /* Oxblood: wax seals and the one colour allowed to shout */
+  --oxblood-500: #8c1c1c;
+  --oxblood-700: #5e1010;
+
+  /* Vellum and the iron-gall ink written on it */
+  --vellum-50: #f4ecd8;
+  --vellum-100: #ebdfc3;
+  --vellum-200: #dfcfab;
+  --vellum-300: #c7b287;
+  --gall-900: #231a12;
+  --gall-600: #4d3e2d;
+  --gall-400: #75634c;
+
+  /* Ice and fire, kept for the Wall and the forges */
+  --frost: #9ccde3;
+  --ember: #e0672c;
+
+  /* Inscription capitals, book hand, and the engineer's own voice */
+  --font-display: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+  --font-ornate: 'Cinzel Decorative', 'Cinzel', serif;
+  --font-text: 'EB Garamond Variable', 'EB Garamond', Garamond, Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  --measure: 44rem;
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Narrator auditions — House Modi</title>
+    <style>
+      :root {
+        --oak-900: #120d09;
+        --vellum-50: #f4ecd8;
+        --vellum-200: #dfcfab;
+        --gall-900: #231a12;
+        --gall-600: #4d3e2d;
+        --brass-700: #7d5f33;
+        --oxblood-700: #5e1010;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 3rem 1rem 5rem;
+        background: var(--oak-900);
+        color: var(--gall-900);
+        font: 1.1rem/1.55 Georgia, 'Times New Roman', serif;
+      }
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2.5rem clamp(1.25rem, 5vw, 3rem) 3rem;
+        background: linear-gradient(180deg, var(--vellum-50), var(--vellum-200));
+        box-shadow: 0 2rem 4rem -1rem #000;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.7rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .note {
+        color: var(--gall-600);
+      }
+      blockquote {
+        margin: 1.5rem 0;
+        padding: 0.2rem 0 0.2rem 1.2rem;
+        border-left: 3px solid var(--brass-700);
+        font-style: italic;
+      }
+      section {
+        margin-top: 1.75rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgb(125 95 51 / 0.4);
+      }
+      h2 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+      h2 code {
+        font-size: 0.85rem;
+        color: var(--oxblood-700);
+      }
+      .takes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+        gap: 1rem;
+        margin-top: 0.8rem;
+      }
+      label {
+        display: block;
+        font: 0.75rem/1.4 ui-monospace, Consolas, monospace;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--gall-600);
+      }
+      audio {
+        width: 100%;
+        margin-top: 0.3rem;
+      }
+      .fx {
+        margin-top: 1.75rem;
+        padding: 1rem 1.2rem;
+        border: 1px solid rgb(125 95 51 / 0.5);
+        background: rgb(255 250 235 / 0.4);
+      }
+      .fx label {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        font: inherit;
+        letter-spacing: 0;
+        text-transform: none;
+        color: inherit;
+      }
+      #status {
+        color: var(--oxblood-700);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Narrator auditions</h1>
+      <p class="note">
+        One line, six candidate voices, each in two takes: as generated, and “aged” (pitched about 8%
+        lower). All were rendered on this machine by an open-source model, so the audio is free to
+        publish. Tell me which voice and which take you want for the Three-Eyed Raven.
+      </p>
+      <blockquote id="line"></blockquote>
+
+      <div class="fx">
+        <label>
+          <input type="checkbox" id="hall" />
+          Play inside a stone hall (adds the echo the site will add in the browser)
+        </label>
+      </div>
+
+      <p id="status"></p>
+      <div id="takes"></div>
+    </main>
+
+    <script type="module">
+      const status = document.getElementById('status');
+      const hallToggle = document.getElementById('hall');
+
+      // The stone-hall echo is synthesised, not sampled: decaying noise used as
+      // the impulse response of a convolution reverb. The site will do the same.
+      let ctx;
+      let wet;
+      const wired = new WeakSet();
+
+      function hallImpulse(context, seconds = 2.6, decay = 2.4) {
+        const length = Math.floor(context.sampleRate * seconds);
+        const impulse = context.createBuffer(2, length, context.sampleRate);
+        for (let channel = 0; channel < 2; channel++) {
+          const data = impulse.getChannelData(channel);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return impulse;
+      }
+
+      function wire(audio) {
+        if (wired.has(audio)) return;
+        if (!ctx) {
+          ctx = new AudioContext();
+          const reverb = ctx.createConvolver();
+          reverb.buffer = hallImpulse(ctx);
+          wet = ctx.createGain();
+          wet.gain.value = hallToggle.checked ? 0.28 : 0;
+          reverb.connect(wet).connect(ctx.destination);
+          ctx.reverb = reverb;
+        }
+        const source = ctx.createMediaElementSource(audio);
+        source.connect(ctx.destination);
+        source.connect(ctx.reverb);
+        wired.add(audio);
+      }
+
+      hallToggle.addEventListener('change', () => {
+        if (wet) wet.gain.value = hallToggle.checked ? 0.28 : 0;
+      });
+
+      try {
+        const manifest = await (await fetch('./voices/manifest.json')).json();
+        document.getElementById('line').textContent = manifest.line;
+        const host = document.getElementById('takes');
+
+        for (const take of manifest.takes) {
+          const section = document.createElement('section');
+          const heading = document.createElement('h2');
+          heading.append(`${take.note} `);
+          const code = document.createElement('code');
+          code.textContent = take.voice;
+          heading.append(code);
+          section.append(heading);
+
+          const grid = document.createElement('div');
+          grid.className = 'takes';
+          for (const [label, file] of [
+            ['As generated', take.natural],
+            ['Aged', take.aged],
+          ]) {
+            const wrap = document.createElement('div');
+            const caption = document.createElement('label');
+            caption.textContent = label;
+            const audio = document.createElement('audio');
+            audio.controls = true;
+            audio.preload = 'none';
+            audio.src = `./voices/${file}`;
+            audio.addEventListener('play', () => {
+              wire(audio);
+              void ctx.resume();
+              // One voice at a time.
+              for (const other of document.querySelectorAll('audio')) if (other !== audio) other.pause();
+            });
+            wrap.append(caption, audio);
+            grid.append(wrap);
+          }
+          section.append(grid);
+          host.append(section);
+        }
+      } catch {
+        status.textContent =
+          'No auditions found. Render them first: cd tools/voice && npm install && npm run audition';
+      }
+    </script>
+  </body>
+</html>
