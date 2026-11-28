@@ -169,24 +169,28 @@ function paintedModel(material: THREE.MeshStandardNodeMaterial, noise: ShaderNoi
   const board = along.div(COURSE * 1.5);
   const seam = joint(board, 0.12);
 
-  // One reading of the noise gives every stone, slate or board its own tone.
+  // One reading of the noise gives every stone, slate or board its own tone
+  // (and, read finely across leaves instead of cell by cell, mottles those).
+  // Each reading costs every pixel of every building, so they are shared.
   const cell = vec2(
-    stonework.mul(run.floor()).add(roofing.mul(lapRun.floor())).add(timber.mul(board.floor())),
-    stonework.mul(courseId).add(roofing.mul(lapRow.floor())),
+    stonework.mul(run.floor()).add(roofing.mul(lapRun.floor())).add(timber.mul(board.floor())).add(leaves.mul(p.x.add(p.y)).mul(8)),
+    stonework.mul(courseId).add(roofing.mul(lapRow.floor())).add(leaves.mul(p.z.sub(p.y)).mul(8)),
   );
   const own = noise.fields(cell, 5.7).r;
 
   // Weather. Broad patches where damp has got in, and streaks where rain has run down.
   const patches = noise.fields(vec2(p.x.add(p.y.mul(0.31)), p.z.add(p.y.mul(0.47))), 8.0);
-  const streaks = noise.streaks(vec2(along, p.y), 64.0, 7.0).g;
-  // Rock is bedded: bands run level through it.
-  const beds = noise.streaks(vec2(p.x.add(p.z), p.y), 5.0, 58.0).r;
+  // Where rain has run down a wall; or, in rock, the beds that run level through it. One reading serves both.
+  const grainAt = mix(vec2(along.mul(64.0), p.y.mul(7.0)), vec2(p.x.add(p.z).mul(5.0), p.y.mul(58.0)), crag);
+  const grain = noise.fields(grainAt, 1.0).g;
+  const streaks = grain;
+  const beds = grain;
 
   const ashlar = mortar.mul(0.2).oneMinus().mul(own.mul(0.2).add(0.9));
   const slates = lap.mul(0.26).oneMinus().mul(own.mul(0.26).add(0.87));
   const boards = seam.mul(0.34).oneMinus().mul(own.mul(0.26).add(0.87)).mul(streaks.mul(0.2).add(0.9));
   const bedded = beds.mul(0.34).add(0.8).mul(patches.b.mul(0.3).add(0.85));
-  const mottled = patches.g.mul(0.25).add(noise.fields(vec2(p.x.add(p.y), p.z.sub(p.y)), 46.0).a.mul(0.35)).add(0.7);
+  const mottled = patches.g.mul(0.25).add(own.mul(0.35)).add(0.7);
 
   const pattern = float(1).sub(
     stonework
