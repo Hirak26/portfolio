@@ -44,9 +44,8 @@ function Chart() {
         const [x, z] = SITES[place.id].at;
         return (
           <a href={`#place-${place.id}`} key={place.id}>
-            <title>
-              {place.name}: {place.plain}
-            </title>
+            {/* (One string, not three pieces: React takes a title's text whole, and renders pieces differently on the server and in the browser.) */}
+            <title>{`${place.name}: ${place.plain}`}</title>
             <circle cx={x} cy={z} r="0.4" />
             <text x={x} y={z}>
               {i + 1}
