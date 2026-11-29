@@ -4,7 +4,8 @@
 // and "pipeline", "evaluated" and "evaluating", "Node.js" and "nodejs" come
 // out as the same word. So text is cut into tokens, each token is given one
 // spelling, and that spelling is reduced to its stem by Porter's algorithm
-// (M. F. Porter, 1980), written out below.
+// (M. F. Porter, 1980), written out below with one rule taken from his later
+// revision.
 //
 // Every word keeps the place it was cut from, so that a passage can be shown
 // with the words that matched marked in it.
@@ -28,7 +29,8 @@ const STOP = new Set(
     'is are was were be been being am do does did done doing have has had having will would can could should may might must shall ' +
     'i me my we us our you your he him his himself she her it its they them their this that these those there here ' +
     'what which who whom whose when where why how not no nor only just also too very more most much many some any each every all both ' +
-    'either neither such own same other another s t re ve ll d m hirak modi mr up out off again once'
+    'either neither such own same other another s t re ve ll d m hirak modi mr up out off again once ' +
+    'between during since until till while within across among via per versus vs after'
   ).split(' '),
 );
 
@@ -104,10 +106,10 @@ const WHOLE: Record<string, string> = {
   mercor: 'mercor',
   gary: 'gary',
   indus: 'indus',
-  les: 'les',
+  ios: 'ios',
 };
 
-const TOKEN = /c\+\+|c#|\.net\b|node[ .]?js\b|[a-z]+\.js\b|a\*|ci\/cd|\d+(?:\.\d+)?[\p{L}]*|[\p{L}][\p{L}\p{N}]*/giu;
+const TOKEN = /c\+\+|c#|\.net\b|node[ .]?js\b|[a-z]+\.(?:js|io)\b|a\*|ci\/cd|\d+(?:\.\d+)?[\p{L}]*|[\p{L}][\p{L}\p{N}]*/giu;
 
 /** One spelling for a token: lower case, without accents, and through the table of same things. */
 export function spell(raw: string): string {
@@ -116,13 +118,14 @@ export function spell(raw: string): string {
     .replace(/\p{M}/gu, '')
     .toLowerCase();
   if (/^node[ .]?js$/.test(lower)) return 'nodejs';
-  if (/^[a-z]+\.js$/.test(lower)) return lower.replace('.', '');
+  if (/^[a-z]+\.(js|io)$/.test(lower)) return lower.replace('.', '');
   return SAME[lower] ?? lower;
 }
 
 /** The stem a spelling is remembered by. */
 export function termOf(spelling: string): string {
-  return WHOLE[spelling] ?? (/\d/.test(spelling) ? spelling : stem(spelling));
+  // (Nothing with a number in it, and nothing ending in "js", is a plural.)
+  return WHOLE[spelling] ?? (/\d|js$/.test(spelling) ? spelling : stem(spelling));
 }
 
 /**
@@ -259,8 +262,9 @@ export function stem(word: string): string {
     }
   }
 
-  // 1c: a final y after a vowel somewhere before it becomes i.
-  if (w.endsWith('y') && hasVowel(w.slice(0, -1))) w = `${w.slice(0, -1)}i`;
+  // 1c: a final y after a consonant becomes i. (This is the rule of Porter's later revision. His first turned any
+  // final y after a vowel anywhere, and so parted "employed" from "employer", and "deployed" from "deployment".)
+  if (w.length > 2 && w.endsWith('y') && consonant(w, w.length - 2)) w = `${w.slice(0, -1)}i`;
 
   // 2 and 3: double endings to single ones, where something of a stem is left.
   for (const table of [STEP2, STEP3]) {

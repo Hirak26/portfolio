@@ -31,8 +31,8 @@ export interface Memory {
   rarity(term: string): number;
   /** A term as the record most often writes it: "Kafka" for "kafka". */
   written(term: string): string;
-  /** The word of the record a misspelt word was most likely meant for, if one is close enough. */
-  repair(raw: string): { term: string; written: string } | undefined;
+  /** The word of the record a misspelt word was most likely meant for, if one is close enough and is a word that may be mended into. */
+  repair(raw: string, may: (term: string) => boolean): { term: string; written: string } | undefined;
   /** Passages for a question, best first. */
   search(wanted: readonly Wanted[], options?: { among?(passage: Passage): boolean; weigh?(passage: Passage): number }): Hit[];
 }
@@ -104,14 +104,14 @@ export function createMemory(passages: readonly Passage[]): Memory {
       }
       return best;
     },
-    repair(raw) {
+    repair(raw, may) {
       const word = spell(raw);
       // Short words are too easily one letter from another word to be mended safely.
       if (word.length < 5 || /\d/.test(word)) return undefined;
       const limit = word.length >= 8 ? 2 : 1;
       let best: { term: string; raw: string; count: number; far: number } | undefined;
       for (const [form, known] of forms) {
-        if (form.length < 4 || form[0] !== word[0]) continue;
+        if (form.length < 4 || form[0] !== word[0] || !may(known.term)) continue;
         const far = apart(word, form, limit);
         if (far > limit) continue;
         if (!best || far < best.far || (far === best.far && known.count > best.count)) best = { ...known, far };

@@ -8,6 +8,8 @@ import type { PlaceId } from '../content/types';
 export interface SystemProps {
   /** Whether the visitor chose to have sound. A system with sound of its own starts muted otherwise. */
   sound: boolean;
+  /** Leave the system and fly to another place on the map. */
+  go?(place: PlaceId): void;
 }
 
 export interface System {
@@ -49,6 +51,12 @@ export const systems: Partial<Record<PlaceId, System>> = {
     plain: 'A pump station run by ladder logic you can step through',
     invitation: 'Open the sluices',
     load: () => import('./waterworks/Waterworks'),
+  },
+  weirwood: {
+    name: 'The Three-Eyed Raven',
+    plain: 'Ask about Hirak; every answer is quoted from his record',
+    invitation: 'Ask the raven',
+    load: () => import('./weirwood/Weirwood'),
   },
   'the-wall': {
     name: 'The Watch',

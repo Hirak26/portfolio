@@ -174,7 +174,7 @@ export const narration: Passage[] = [
         text: 'The Weirwood. My own tree.',
         say: 'The Weerwood. My own tree.',
       },
-      { text: 'Soon you may ask me anything about him here, and I will answer from his record alone.' },
+      { text: 'Ask me of him here. I answer from his record alone, and where it is silent, so am I.' },
       { text: '“The past is already written. The ink is dry.”' },
     ],
   },

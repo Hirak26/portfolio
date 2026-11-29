@@ -22,7 +22,27 @@
 
 import { roles as seats } from '../../content';
 import type { PlaceId } from '../../content';
-import { AT_PRESENT, CUES, GREETING, HOW_TO_REACH, IN_THE_PAST, KIN, LEANS, NAMES, OF_HIMSELF, ON_THE_MAP, OUTSIDE, PHRASES, UNWRITTEN, WEAK, type Cue } from './lexicon';
+import {
+  ALSO,
+  AT_PRESENT,
+  CUES,
+  GREETING,
+  HOW_TO_REACH,
+  IN_THE_PAST,
+  KIN,
+  LEANS,
+  LOOSE_FIELDS,
+  NAMES,
+  OF_HIMSELF,
+  ON_THE_MAP,
+  OPENERS,
+  OUTSIDE,
+  PHRASES,
+  THANKS,
+  UNWRITTEN,
+  WEAK,
+  type Cue,
+} from './lexicon';
 import { createMemory, termFor, type Hit, type Memory, type Wanted } from './memory';
 import type { Archive, Passage, Topic } from './record';
 import { wordsOf } from './words';
@@ -44,6 +64,31 @@ export interface Line {
   quoted?: boolean;
 }
 
+/** What became of one word of the question. */
+export interface Looked {
+  word: string;
+  /**
+   * 'found' in the record; 'mended' from a misspelling and then found; 'kin', stood in for by words the record does
+   * use; 'missing', asked after and not there; 'passed', not there and not what was asked after.
+   */
+  fate: 'found' | 'mended' | 'kin' | 'missing' | 'passed';
+  /** For a mended or stood-in-for word: what was looked for in its place. */
+  as?: string;
+  /** For a word that was found: how rare it is in the record, from 0 (in every passage) to 1 (in one). */
+  rarity?: number;
+}
+
+/** How a question was taken apart, for showing. */
+export interface Working {
+  /** Things of the record it named. */
+  names: { name: string; kind: Topic['kind'] }[];
+  /** Words that marked what kind of question it is. */
+  marking: string[];
+  words: Looked[];
+  /** How many passages were there to search. */
+  passages: number;
+}
+
 /** Told in full; told in part, with something asked for that the record lacks; met with silence; or a word about the raven himself. */
 export type Manner = 'told' | 'partly' | 'silent' | 'greeting';
 
@@ -60,6 +105,7 @@ export interface Answer {
   heard: { said: string; as: string }[];
   /** Where on the map the answer is told at length. */
   places: PlaceId[];
+  working: Working;
 }
 
 export interface Raven {
@@ -74,11 +120,15 @@ interface Sought {
   term: string;
   /** In the record; in the record once mended; stood in for by words that are; or not there. */
   kind: 'known' | 'kin' | 'lost';
-  /** Where it stood among all the question's words, small ones included, to tell neighbours: its first word and its last. */
-  at: number;
-  to: number;
+  /** Where it stands in the question, from its first letter to past its last, to tell neighbours. */
+  start: number;
+  end: number;
+  /** A thing known to be asked after that this record does not name: "Airflow". */
+  outside: boolean;
   /** Written by the visitor with a capital, or a thing known to be asked after: its absence should be said. */
   marked: boolean;
+  /** Standing where the thing asked after stands: after "know", "with", "is he a". */
+  slot: boolean;
 }
 
 interface Reading {
@@ -87,6 +137,8 @@ interface Reading {
   topics: Topic[];
   cues: Map<Cue, number>;
   sought: Sought[];
+  /** Long enough to be a posting pasted in, not a question put. */
+  long: boolean;
   /** The words that marked the kind of question, for a kind that can be narrowed by them ("hackathons"). */
   marking: { raw: string; term: string }[];
   heard: { said: string; as: string }[];
@@ -142,6 +194,7 @@ export function createRaven(archive: Archive): Raven {
     }
   }
   const weak = new Set(WEAK.split(' ').map(termFor));
+  const also = new Map(Object.entries(ALSO).map(([word, to]) => [termFor(word), keyOf(to).filter((term) => memory.knows(term))]));
   const kin = new Map(Object.entries(KIN).map(([word, to]) => [termFor(word), keyOf(to).filter((term) => memory.knows(term))]));
   const outside = new Set(
     OUTSIDE.split(' ')
@@ -151,14 +204,16 @@ export function createRaven(archive: Archive): Raven {
   /** Terms the record sets down as skills: in the chain, or in a project's list of what it was built with. */
   const skills = new Set(archive.passages.filter((passage) => passage.shelf === 'skills' || (passage.shelf === 'projects' && passage.id === passage.of)).flatMap((passage) => keyOf(passage.text)));
   /**
-   * Terms that are names, and are written back with the record's capitals: a skill the chain lists in one word
+   * Terms that are names, and are written back with the record's capitals: a skill listed in one word
    * ("Terraform"), and any word the record's sentences capitalise in mid-flow ("Kafka"). A word that has a capital
-   * only because it stands in a heading or a list ("Security") is not one.
+   * only because it stands in a heading, or in a skill of several words ("ICS/OT Security"), is not one.
    */
   const proper = new Set<string>();
   for (const passage of archive.passages) {
-    if (passage.shelf === 'skills') {
-      for (const item of passage.text.slice(passage.text.indexOf(':') + 1).split(/[,()]/)) {
+    if (passage.shelf === 'skills' || (passage.shelf === 'projects' && passage.id === passage.of)) {
+      // (A field's list follows its colon; a project's, the words "built with".)
+      const list = passage.shelf === 'skills' ? passage.text.slice(passage.text.indexOf(':') + 1) : (passage.text.split(' built with ')[1] ?? '');
+      for (const item of list.split(/[,()]/)) {
         const words = wordsOf(item).filter((word) => !word.stop);
         if (words.length === 1 && words[0]) proper.add(words[0].term);
       }
@@ -177,6 +232,8 @@ export function createRaven(archive: Archive): Raven {
   const spoken = (topic: Topic) => topic.spoken ?? topic.name;
   /** How rare a word the record lacks altogether would be. */
   const rarest = memory.rarity('');
+  /** And how rare a word that stands in one passage only is. */
+  const once = Math.log(1 + (memory.size - 0.5) / 1.5);
 
   const contact = byId.get('contact');
 
@@ -186,8 +243,20 @@ export function createRaven(archive: Archive): Raven {
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
       .toLowerCase();
+    // Words that stand after an opener ("does he know …") are what is being asked after.
+    const opener = OPENERS.exec(text.toLowerCase());
+    const opened = opener ? opener.index + opener[0].length : Infinity;
     let words = wordsOf(text)
-      .map((word, at) => ({ raw: word.raw, term: word.term, stop: word.stop, capital: word.raw[0] !== word.raw[0]?.toLowerCase() && at > 0, taken: false, at, to: at }))
+      .map((word, at) => ({
+        raw: word.raw,
+        term: word.term,
+        stop: word.stop,
+        capital: word.raw[0] !== word.raw[0]?.toLowerCase() && at > 0,
+        taken: false,
+        start: word.start,
+        end: word.end,
+        slot: word.start >= opened,
+      }))
       .filter((word) => !word.stop);
 
     // Several words that mean one.
@@ -197,7 +266,7 @@ export function createRaven(archive: Archive): Raven {
         const run = words.slice(at, at + phrase.key.length);
         const [head, tail] = [run[0], run.at(-1)];
         if (!head || !tail) continue;
-        words = [...words.slice(0, at), { ...head, raw: run.map((word) => word.raw).join(' '), term: phrase.term, capital: false, to: tail.to }, ...words.slice(at + phrase.key.length)];
+        words = [...words.slice(0, at), { ...head, raw: text.slice(head.start, tail.end), term: phrase.term, capital: false, end: tail.end }, ...words.slice(at + phrase.key.length)];
       }
     }
 
@@ -208,7 +277,8 @@ export function createRaven(archive: Archive): Raven {
       for (let at = 0; at + name.key.length <= words.length; at++) {
         if (!name.key.every((term, k) => !words[at + k]?.taken && words[at + k]?.term === term)) continue;
         for (let k = 0; k < name.key.length; k++) (words[at + k] as { taken: boolean }).taken = true;
-        named.push(...name.key);
+        // (The name of a kind of role is not marked in what is shown: "data" and "engineer" are everywhere.)
+        if (![...name.topics].every((id) => id.startsWith('role:'))) named.push(...name.key);
         for (const id of name.topics) {
           const topic = topicById.get(id);
           if (topic && !topics.includes(topic)) topics.push(topic);
@@ -223,7 +293,7 @@ export function createRaven(archive: Archive): Raven {
     const marking: { raw: string; term: string }[] = [];
     words.forEach((word) => {
       if (word.taken) return;
-      const { at, to } = word;
+      const { start, end, slot } = word;
       const marks = cues.get(word.term);
       if (marks) {
         for (const cue of marks) found.set(cue, (found.get(cue) ?? 0) + 1);
@@ -232,30 +302,32 @@ export function createRaven(archive: Archive): Raven {
       }
       if (weak.has(word.term)) return;
       if (memory.knows(word.term)) {
-        sought.push({ raw: word.raw, term: word.term, kind: 'known', at, to, marked: false });
+        sought.push({ raw: word.raw, term: word.term, kind: 'known', start, end, marked: false, slot, outside: false });
         return;
       }
       if (outside.has(word.term)) {
-        sought.push({ raw: word.raw, term: word.term, kind: 'lost', at, to, marked: true });
+        sought.push({ raw: word.raw, term: word.term, kind: 'lost', start, end, marked: true, slot, outside: true });
         return;
       }
       if (kin.get(word.term)?.length) {
-        sought.push({ raw: word.raw, term: word.term, kind: 'kin', at, to, marked: false });
+        sought.push({ raw: word.raw, term: word.term, kind: 'kin', start, end, marked: false, slot, outside: false });
         return;
       }
-      const mended = memory.repair(word.raw);
+      // A spelling is mended only into a name, a skill, or a word that marks a kind of question: the words people
+      // misspell and mean. Mending into any word at all once turned "spend" into "send".
+      const mended = memory.repair(word.raw, (term) => skills.has(term) || proper.has(term) || cues.has(term));
       if (mended) {
         heard.push({ said: word.raw, as: mended.written });
         // (A misspelt cue or scaffolding word is still only that.)
         const meant = cues.get(mended.term);
         if (meant) for (const cue of meant) found.set(cue, (found.get(cue) ?? 0) + 1);
-        else if (!weak.has(mended.term)) sought.push({ raw: mended.written, term: mended.term, kind: 'known', at, to, marked: false });
+        else if (!weak.has(mended.term)) sought.push({ raw: mended.written, term: mended.term, kind: 'known', start, end, marked: false, slot, outside: false });
         return;
       }
-      sought.push({ raw: word.raw, term: word.term, kind: 'lost', at, to, marked: word.capital });
+      sought.push({ raw: word.raw, term: word.term, kind: 'lost', start, end, marked: word.capital, slot, outside: false });
     });
 
-    return { asked: text, lower, topics, cues: found, sought, marking, heard, named };
+    return { asked: text, lower, topics, cues: found, sought, long: wordsOf(text).length > 14, marking, heard, named };
   }
 
   /**
@@ -263,19 +335,23 @@ export function createRaven(archive: Archive): Raven {
    * plain word of the record standing next to a missing one is part of what is missing: the record has "computing"
    * and no "quantum computing". A skill it names is never swallowed so: "Python and Rust" lacks only Rust.
    */
-  function missing(reading: Reading): { phrases: string[]; swallowed: Set<Sought> } {
+  function missing(reading: Reading): { phrases: string[]; swallowed: Set<Sought>; telling: Set<Sought> } {
     const lost = reading.sought.filter((word) => word.kind === 'lost');
-    // In a long question most unknown words are only English the record has no use for; in a short one each was asked after.
-    const telling = new Set(reading.sought.length <= 4 ? lost : lost.filter((word) => word.marked));
+    // A word the record lacks was asked after if it is a name, or stands where the thing asked after stands. Anywhere
+    // else it is only English the record has no use for, unless the question has nothing else in it to answer.
+    const otherwise = reading.topics.length > 0 || reading.cues.size > 0 || reading.sought.some((word) => word.kind !== 'lost');
+    // (In a posting pasted whole, capitals and position mean little: only the things known to be asked after are told.)
+    const telling = new Set(lost.filter((word) => (reading.long ? word.outside : word.marked || word.slot || !otherwise)));
     const swallowed = new Set<Sought>();
     const plain = (word: Sought | undefined) => word !== undefined && word.kind === 'known' && !skills.has(word.term);
     const phrases: string[] = [];
-    const inOrder = [...reading.sought].sort((a, b) => a.at - b.at);
+    const inOrder = [...reading.sought].sort((a, b) => a.start - b.start);
     for (let at = 0; at < inOrder.length; at++) {
       if (!telling.has(inOrder[at] as Sought)) continue;
       let from = at;
       let to = at;
-      const joins = (a: Sought | undefined, b: Sought | undefined) => a !== undefined && b !== undefined && b.at === a.to + 1;
+      // (Neighbours have nothing between them but a space: not a comma, and not a small word.)
+      const joins = (a: Sought | undefined, b: Sought | undefined) => a !== undefined && b !== undefined && /^\s*$/.test(reading.asked.slice(a.end, b.start));
       while (joins(inOrder[from - 1], inOrder[from]) && (telling.has(inOrder[from - 1] as Sought) || plain(inOrder[from - 1]))) from--;
       while (joins(inOrder[to], inOrder[to + 1]) && (telling.has(inOrder[to + 1] as Sought) || plain(inOrder[to + 1]))) to++;
       const run = inOrder.slice(from, to + 1);
@@ -283,7 +359,7 @@ export function createRaven(archive: Archive): Raven {
       phrases.push(run.map((word) => word.raw).join(' '));
       at = to;
     }
-    return { phrases: unique(phrases).slice(0, 4), swallowed };
+    return { phrases: unique(phrases).slice(0, 4), swallowed, telling };
   }
 
   function answer(asked: string): Answer {
@@ -291,14 +367,15 @@ export function createRaven(archive: Archive): Raven {
     const { lower, topics, sought } = reading;
     const lines: Line[] = [];
     const sources: Source[] = [];
-    const { phrases: lost, swallowed } = missing(reading);
+    const { phrases: lost, swallowed, telling } = missing(reading);
     const known = sought.filter((word) => word.kind === 'known' && !swallowed.has(word));
     const viaKin = sought.filter((word) => word.kind === 'kin');
+    const direct = new Set(known.map((word) => word.term));
     const wanted: Wanted[] = [
       ...known.map((word) => ({ term: word.term, weight: 1 })),
       ...viaKin.flatMap((word) => (kin.get(word.term) ?? []).map((term) => ({ term, weight: 0.6 }))),
+      ...known.flatMap((word) => (also.get(word.term) ?? []).filter((term) => !direct.has(term)).map((term) => ({ term, weight: 0.4 }))),
     ];
-    const direct = new Set(known.map((word) => word.term));
     const marks = unique([...wanted.map((want) => want.term), ...reading.named]);
     // What he did counts for more than a list he appears in, and a summary of his deeds for less than the deeds. A
     // question of a kind leans to that kind's part of the record, and the map's own pages wait to be asked for.
@@ -326,6 +403,19 @@ export function createRaven(archive: Archive): Raven {
       silentOn,
       heard: reading.heard,
       places: unique(sources.map((source) => source.passage.place).filter((place): place is PlaceId => place !== undefined && place !== 'weirwood')).slice(0, 2),
+      working: {
+        names: topics.map((topic) => ({ name: topic.name, kind: topic.kind })),
+        marking: unique(reading.marking.map((word) => word.raw.toLowerCase())),
+        words: sought.map((word): Looked => {
+          if (word.kind === 'kin') return { word: word.raw, fate: 'kin', as: and((kin.get(word.term) ?? []).map(nameOf)) };
+          if (word.kind === 'lost') return { word: word.raw, fate: telling.has(word) ? 'missing' : 'passed' };
+          if (swallowed.has(word)) return { word: word.raw, fate: 'missing' };
+          const mended = reading.heard.find((mend) => mend.as === word.raw);
+          const rarity = Math.min(1, memory.rarity(word.term) / once);
+          return mended ? { word: mended.said, fate: 'mended', as: mended.as, rarity } : { word: word.raw, fate: 'found', rarity };
+        }),
+        passages: memory.size,
+      },
     });
     /** The best of some hits, at most so many; a second passage from one post gives way a little to a first from another. */
     const pick = (hits: readonly Hit[], most: number, floor = 0.4): Hit[] => {
@@ -367,6 +457,11 @@ export function createRaven(archive: Archive): Raven {
       return done('greeting', 'nothing asked');
     }
 
+    if (THANKS.test(lower)) {
+      say('“It is known.” Ask again when you will.');
+      return done('greeting', 'thanks, or a farewell');
+    }
+
     // Asked of the raven himself.
     if (GREETING.test(lower) || OF_HIMSELF.test(lower)) {
       say(
@@ -395,6 +490,7 @@ export function createRaven(archive: Archive): Raven {
       const role = seats.find((entry) => `role:${entry.id}` === seat.id);
       const pitch = byId.get(seat.passages[0] as string);
       if (role && pitch) {
+        if (lost.length) say(`Of ${and(lost.map(said))} the record says nothing.`);
         say(`Whether he fits is yours to judge. For ${a(role.title)}, the record offers this.`);
         quote(pitch, false);
         const proof = pick(
@@ -405,7 +501,7 @@ export function createRaven(archive: Archive): Raven {
         if (proof.length) say('And behind it:');
         for (const hit of proof) quote(hit.passage, true, hit.score);
         say(`The same record would serve ${a(and(role.alsoKnownAs).replace(/ and ([^,]+)$/, ' or $1'))}.`);
-        return done('told', `a kind of role: ${role.title}`);
+        return done(lost.length ? 'partly' : 'told', `a kind of role: ${role.title}`, lost);
       }
     }
 
@@ -459,8 +555,8 @@ export function createRaven(archive: Archive): Raven {
       return done('told', `a place on this map: ${place.name}`);
     }
 
-    // A field of skills.
-    const fields = topics.filter((topic) => topic.kind === 'link');
+    // A field of skills. ("Tools" beside something to look for is only a word: "security tools" asks after security.)
+    const fields = topics.filter((topic) => topic.kind === 'link' && !(direct.size > 0 && LOOSE_FIELDS.includes(topic.id)));
     if (fields.length) {
       if (lost.length) say(`Of ${and(lost.map(said))} the record says nothing.`);
       for (const field of fields.slice(0, 2)) quote(byId.get(field.passages[0] as string));
@@ -476,10 +572,11 @@ export function createRaven(archive: Archive): Raven {
       return done(lost.length ? 'partly' : 'told', `a field of skills: ${and(fields.map((field) => field.name))}`, lost);
     }
 
-    // Words to look for, and nothing named.
-    if (sought.length) {
+    // Words to look for, and nothing named. (A question with words the record lacks, none of them asked after, and
+    // nothing else to look for is still a question of some kind, and falls through to be answered as one.)
+    if (wanted.length > 0 || lost.length > 0) {
       const hits = memory.search(wanted, { weigh }).filter((hit) => direct.size === 0 || hit.matched.some((term) => direct.has(term)));
-      const how = `a search of the record for ${and(unique(sought.map((word) => word.raw.toLowerCase())).map(said))}`;
+      const how = `a search of the record for ${and(unique([...known, ...viaKin].map((word) => word.raw.toLowerCase()).concat(lost.map((phrase) => phrase.toLowerCase()))).map(said))}`;
       if (hits.length === 0) return silence(how, lost.length ? lost : missingAll(reading));
       // A question mostly made of what the record lacks is not answered by the scraps it has.
       const weight = known.reduce((sum, word) => sum + memory.rarity(word.term), 0);
@@ -497,6 +594,9 @@ export function createRaven(archive: Archive): Raven {
         say(yesOrNo ? `The record names ${and(nameable)}${more}` : `Of ${and(nameable)}, the record holds this${hits.length > shown.length ? `, the best of ${count(hits.length)} passages` : ''}:`);
       } else {
         say('The record holds this:');
+      }
+      if (known.length > 0 && viaKin.length > 0 && stoodFor.length > 0) {
+        say(`It does not use the word ${and(viaKin.map((word) => said(word.raw)))}; in its place I have looked for ${and(stoodFor)}.`);
       }
       for (const hit of shown) quote(hit.passage, true, hit.score);
       return done(lost.length ? 'partly' : 'told', how, lost);

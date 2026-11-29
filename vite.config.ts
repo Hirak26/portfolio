@@ -82,5 +82,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // A worker for every core starves the long simulations (the Watch, the White Book) of time on a laptop that has
+    // throttled, and they time out though nothing is wrong. Measured hot, at 1.4 GHz: with eight workers some test
+    // timed out in four runs of four; with three, in one run of four, and the whole took no longer.
+    maxWorkers: 3,
   },
 });

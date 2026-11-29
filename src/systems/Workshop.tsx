@@ -7,7 +7,7 @@ import { systems, type SystemProps } from './registry';
 import './workshop.css';
 
 export function Workshop(props: { place: PlaceId; placeName: string; onClose(): void } & SystemProps) {
-  const { place, placeName, onClose, sound } = props;
+  const { place, placeName, onClose, sound, go } = props;
   const system = systems[place];
   const Running = useMemo(() => (system ? lazy(system.load) : null), [system]);
   const close = useRef<HTMLButtonElement>(null);
@@ -41,7 +41,7 @@ export function Workshop(props: { place: PlaceId; placeName: string; onClose(): 
         </header>
         <div className="workshop-body">
           <Suspense fallback={<p className="workshop-wait">Lighting the beacons…</p>}>
-            <Running sound={sound} />
+            <Running sound={sound} {...(go ? { go } : {})} />
           </Suspense>
         </div>
       </div>

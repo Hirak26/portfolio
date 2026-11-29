@@ -322,7 +322,16 @@ export function Realm(props: {
       />
 
       {working && (
-        <Workshop place={working} placeName={placeById.get(working)?.name ?? ''} sound={manner === 'voice'} onClose={() => setWorking(null)} />
+        <Workshop
+          place={working}
+          placeName={placeById.get(working)?.name ?? ''}
+          sound={manner === 'voice'}
+          onClose={() => setWorking(null)}
+          go={(place) => {
+            setWorking(null);
+            attend(place);
+          }}
+        />
       )}
 
       <footer className="realm-foot">

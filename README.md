@@ -241,14 +241,47 @@ demand.
   two sets of statements only the chance it gave beside the truth. The dataset allows
   research use only and is not in this repository.
 
+- **The Three-Eyed Raven** (the Weirwood). An assistant that answers questions about Hirak
+  from his record and nothing else. It is a search engine, not a language model, and that is
+  the point: every fact in an answer is a passage of the record quoted whole, with a number
+  that shows where it stands, so it cannot say what is not written.
+
+  The record (`weirwood/record.ts`) is `src/content` cut into passages: each deed of each
+  post and project as the résumé words it, and its fields (who, where, from when) set out in
+  one plain line. A question is cut into words and each reduced to its stem with Porter's
+  algorithm, written out in `weirwood/words.ts`. Runs of words that name something in the
+  record (an employer, a project, a kind of role, a field of skills, a place on the map) are
+  recognised; the rest are sorted into words that say what kind of question it is, words
+  that are only scaffolding, and words to look for. `weirwood/memory.ts` ranks the passages
+  against those with BM25. `weirwood/raven.ts` puts the answer together, and is where the
+  care is: a word the record lacks is named as missing ("The record names Python, but says
+  nothing of Rust"), a misspelling is mended only into a name or a skill and the mending is
+  shown, "Scala" is never mended into "SCADA", and what no résumé holds (pay, visa, age) is
+  met with silence and his address. Asked whether he suits a role, it lays out the record and
+  leaves the judging to the reader. Beside each answer the screen shows how the question was
+  read, word by word, and from an answer a visitor can fly to the place on the map where
+  that part of the record is told.
+
+  It is tested the way Hirak's work at Mercor tests a model (`weirwood/examine.ts`). 89
+  questions were written while it was being built and used to tune it; it passes them by
+  construction. Then 50 more were written in a stranger's words and put to it once: it got
+  **37 of 50**, and that first number is the one the screen leads with (the engine as it
+  stood then is commit `bb21578c`, where `node tools/weirwood/ask.mjs --trial` prints it). Nine of the thirteen
+  misses were silences it had no need to keep (an ordinary word like "quick" taken for the
+  thing asked after); none was a false statement. What they found has been mended, so those
+  fifty are no longer held back, and the screen says that today's 50 of 50 proves less. The
+  whole trial runs in the browser in a few milliseconds, and any question in it can be put
+  with a click. `node tools/weirwood/ask.mjs "…"` asks from the terminal, and
+  `--trial --wrong --show` runs the trial and shows the working of anything it gets wrong.
+
 ## Stages
 
 - [x] **0. Foundation** — toolchain, content model, the scroll, capability tiers, narrator voice auditions
 - [x] **1. The opening scene** — the clockwork war table, three holdfasts fully modelled, the opening sequence
 - [x] **2. The world** — all twelve places modelled, the title-sequence opening, flying to a place and reading its page, the portrait
 - [x] **3. The guide** — the hall around the table; the Three-Eyed Raven's narrated tour, aloud or in captions, and his raven
-- [ ] **4. Working systems** — one per place (so far: the Watch at the Wall, the raven network in the Riverlands, the waterworks at the Water Gardens, the Kingsroad planner at the Crossroads, the White Book at King's Landing, the trial and the flames at Dragonstone)
-- [ ] **5. The Weirwood** — the assistant
+- [x] **4. Working systems** — the Watch at the Wall, the raven network in the Riverlands, the waterworks at the Water Gardens, the Kingsroad planner at the Crossroads, the White Book at King's Landing, the trial and the flames at Dragonstone
+- [ ] **5. The Weirwood** — the assistant (built: answers from the record by search, with its own trial; under review)
 - [ ] **6. Braavos** — the Web3 ledger
 - [ ] **7. Polish and launch**
 

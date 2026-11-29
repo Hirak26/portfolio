@@ -19,6 +19,9 @@
 //                (at King's Landing: write | away | hard | plain | ghosts, or type, which types at a desk; use it with ?later)
 //                (at Dragonstone: viper | bronn | hound open a trial already fought, and fight, used with ?later, names a
 //                champion and lets the fight run; flames | leak | lore open the flames)
+//                (at the Weirwood: kafka | rust | silent | role | mend | post | skills open with a question already asked,
+//                trial opens the raven's trial, and type, used with ?later, types a question into the box and sends it)
+//   ?ask=…       with the Weirwood open: any question, already asked
 //   ?later       with ?hold: the realm does not say when the page is ready; the working system that is open will
 //   ?rung=12     with the waterworks open: show its ladder from rung 12
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
@@ -51,4 +54,5 @@ export const debug = {
   trouble: params.get('trouble') ?? undefined,
   rung: params.has('rung') ? Number(params.get('rung')) : undefined,
   later: params.has('later'),
+  ask: params.get('ask') ?? undefined,
 } as const;

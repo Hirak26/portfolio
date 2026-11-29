@@ -138,6 +138,9 @@ export const realm: Place[] = [
     name: 'The Weirwood',
     plain: 'Ask the Three-Eyed Raven',
     holds: 'An assistant that answers questions about Hirak from his record alone, and shows which passages it drew on.',
+    runs:
+      'The Three-Eyed Raven: ask whether he has worked with a tool, what he did at a post, or whether he suits a role. A search engine written for this site finds the passages of his record that answer, ' +
+      'quotes them word for word, and says so when the record is silent. No language model is involved, so it cannot make anything up.',
     quote: {
       text: 'The past is already written. The ink is dry.',
       source: 'The Three-Eyed Raven',

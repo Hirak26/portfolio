@@ -63,7 +63,10 @@ about 15 seconds; run them one at a time, since several at once time out on this
   anything animated; Hirak has to judge the motion himself.
 - Timings on this laptop swing by a factor of two or three between runs, and after an hour of
   work it throttles (the CPU was seen clocked down to 1.4 GHz, and even `review/gpu.html` fell to
-  32 fps). Never conclude anything from one measurement or from comparing against an earlier
+  32 fps). Throttled, `npm test` with a worker for every core timed out in the Watch, the
+  White Book and the trial though nothing was wrong, so the tests run three files at a time
+  (`maxWorkers` in `vite.config.ts`). If a time limit still fails, check `grep MHz /proc/cpuinfo`
+  before believing it, and rerun the named file by itself. Never conclude anything from one measurement or from comparing against an earlier
   session. To judge a change, serve the previous commit from a `git worktree` on another port
   and benchmark both in the same minute.
 - `?at=<place>` opens with the camera at a place; `&since=1.7` catches the flight and salute
@@ -165,6 +168,24 @@ floor is 80% for this reason.
   back to forty made-up sentences repeated across its training and test sets. Never quote
   those scores, on the site or in the guide's or the Weirwood's words. The honest figure is
   the one measured here on real statements.
+- The Weirwood's raven (`weirwood/`) answers only by quoting passages of `weirwood/record.ts`,
+  which is `src/content` and nothing else. Never give it a sentence of its own that states a
+  fact about Hirak: its own lines say what it found or did not find ("The record names…",
+  "The record says nothing of…"), and a test checks that every quoted line is a passage word
+  for word. `lexicon.ts` is vocabulary about questions (other names for things, cue words,
+  what no résumé holds), not facts.
+- Its trial has two sets. `questions.ts` (`TAUGHT`) is for tuning: add to it freely when a
+  question is answered badly, then mend the engine. `unseen.ts` was written after the engine
+  passed the first set and was put to it once; `FIRST_TRY` records what that found (37 of 50
+  on 2026-11-29) and must never be edited. To measure the engine honestly again, write a
+  new held-back set and record its first try the same way; do not quietly add to the old one.
+  `node tools/weirwood/ask.mjs "question"` shows an answer and its working in the terminal;
+  `--trial --wrong --show` lists what it gets wrong.
+- Stills of the Weirwood: `?at=weirwood&t=40&open` with `&trouble=kafka|rust|silent|role|mend|post|skills`
+  (a question already asked), `&trouble=trial` (its trial), `&ask=<any question>`, or
+  `&trouble=type&later`, which types a question into the box and sends it.
+- A system may be handed `go(place)` (see `SystemProps`) to leave the workshop and fly to
+  another place; the Weirwood uses it for "Fly to the Riverlands" beside an answer.
 - If a screenshot shows old code, the dev server's file watcher has stalled (it did once, on a
   folder created while it was running): compare `curl localhost:5173/src/<file>` with the file,
   and restart the server if they differ.
@@ -175,7 +196,8 @@ floor is 80% for this reason.
   `npm run narrate` (lines are cached, so only changed lines are re-rendered) and commit the new
   `public/voice/*.mp3` and `src/content/narration.timing.json`. A test fails while they are stale.
 - Narration follows the content rules: résumé facts only. Places whose demo is not built yet
-  say so ("This vault is not open yet"); update the passage when the demo arrives.
+  say so ("This vault is not open yet"); update the passage when the demo arrives (Braavos
+  is the one still waiting).
 - `cd tools/voice && npm run listen` transcribes the rendered audio with Whisper and prints it
   beside the script. It is the only check on pronunciation available from here. The voice is
   British and drops its r's ("Dorne" is heard as "dawn"), which the recogniser reports and is

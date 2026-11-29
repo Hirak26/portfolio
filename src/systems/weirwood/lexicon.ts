@@ -103,7 +103,9 @@ export const CUES = {
   honours:
     'award awards honour honor honours honors certification certifications certificate certificates certified hackathon hackathons activity activities ' +
     'achievement achievements accomplishment accomplishments extracurricular leadership won prize prizes recognition',
-  impact: 'impact result results number numbers metric metrics measurable quantified quantify percent percentage improvement improvements outcome outcomes',
+  impact:
+    'impact result results number numbers metric metrics measurable quantified quantify percent percentage improvement improvements outcome outcomes ' +
+    'impressive proud proudest biggest greatest',
   projects: 'project projects portfolio repo repos repository repositories build built building side personal',
   skills: 'skill skills skilled stack technology technologies tech toolset toolkit proficient expertise competencies',
   history:
@@ -186,10 +188,30 @@ export const KIN: { [word: string]: string } = {
   certifications: 'Academy',
   certificate: 'Academy',
   certified: 'Academy',
+  conference: 'WEFTEC',
+  conferences: 'WEFTEC',
   hacking: 'intrusion',
   firewall: 'segmentation',
   firewalls: 'segmentation',
 };
+
+/** Words the record does use that should also be looked for by their near neighbours, at a lower weight. */
+export const ALSO: { [word: string]: string } = {
+  security: 'cybersecurity intrusion IDS',
+  cybersecurity: 'security intrusion IDS',
+};
+
+/**
+ * Words after which whatever follows is the thing being asked after: "does he know …", "experience with …",
+ * "does he have …", "is he a …". A word the record lacks is reported as missing when it follows one of these;
+ * elsewhere in a question that can be answered without it, it is only English the record has no use for ("a quick
+ * summary").
+ */
+export const OPENERS =
+  /\b(know|knows|knew|knowing|use|used|uses|using|with|in|on|about|of|at|speak|speaks|spoken|learn|learned|learnt|understand|understands|any)\b|\bhe (do|doing|done|have|has|had|an?)\b/;
+
+/** Fields of skills whose names are also everyday words. Named beside something else to look for, they are not the subject. */
+export const LOOSE_FIELDS = ['link:tools', 'link:concepts', 'link:methodologies'];
 
 /**
  * Things a visitor may well ask after that this record does not name. A
@@ -290,6 +312,10 @@ export const UNWRITTEN: { about: string; when: RegExp }[] = [
 ];
 
 /** Questions put to the raven about the raven. */
-export const OF_HIMSELF = /\b(who|what) (are|r) (you|u)\b|\byour name\b|\bare you (an? )?(ai|bot|llm|robot|human|real|model|chatgpt|gpt)\b|\bhow do you work\b|\bwhat can (you|i) (do|ask)\b|\bwhat (should|do) i ask\b|^help\b/;
+export const OF_HIMSELF =
+  /\b(who|what) (are|r) (you|u)\b|\byour name\b|\bare you\b|\bhow (do|were|are) you\b|\bwhat can (you|i) (do|ask)\b|\bwhat (should|do) i ask\b|^help\b|\b(this|the) (thing|bot|chatbot|assistant|chat|raven|tree)\b|\b(what|which) (model|llm)\b|\bunder the hood\b/;
+
+/** Thanks, and farewells. */
+export const THANKS = /^(thanks|thank you|thank u|thx|ty|cheers|great|nice|cool|ok|okay|bye|goodbye|farewell|good night)\b[\s!.,]*(a lot|very much|so much|raven|friend)?[\s!.,]*$/;
 
 export const GREETING = /^(hi|hello|hey|greetings|good (morning|evening|afternoon|day)|yo|howdy|hola|sup|well met)\b[\s!.,]*(there|raven|friend)?[\s!.,]*$/;
