@@ -3,12 +3,15 @@
 // top, and can go back and forth between the two.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { realm as places } from './content';
 import type { PlaceId } from './content';
 import { Realm } from './realm/Realm';
 import { Scroll } from './scroll/Scroll';
 import { chooseQuality, qualityFor, readSignals, type Quality } from './system/capabilities';
 import { debug } from './system/debug';
 import { releaseShutter } from './system/shutter';
+import { systems } from './systems/registry';
+import { Workshop } from './systems/Workshop';
 
 type Mode = 'scroll' | 'realm';
 
@@ -20,6 +23,8 @@ export function App() {
   const [raised, setRaised] = useState(false);
   const [failed, setFailed] = useState(false);
   const jumpTo = useRef<string | null>(null);
+  // The place whose working system is open over the scroll, if any. (The realm keeps its own.)
+  const [working, setWorking] = useState<PlaceId | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -34,8 +39,8 @@ export function App() {
         setRaised(true);
         setMode('realm');
       } else {
-        // Nothing more is coming: a still of the scroll can be taken now.
-        releaseShutter();
+        // Nothing more is coming: a still of the scroll can be taken now. (Unless something on it is to say when.)
+        if (!debug.later) releaseShutter();
       }
     });
     return () => {
@@ -62,6 +67,19 @@ export function App() {
     setMode('scroll');
   }, []);
 
+  // For stills: `?mode=scroll&at=<place>&open` opens that place's system over the scroll. (After the first
+  // render, which must match the page as it was written out ahead of time.)
+  useEffect(() => {
+    if (debug.mode === 'scroll' && debug.open && debug.attend && systems[debug.attend]) setWorking(debug.attend);
+  }, []);
+
+  /** From a system open over the scroll: close it, and go to a place's entry in the scroll's chart. */
+  const goTo = useCallback((place: PlaceId) => {
+    setWorking(null);
+    // (Once the workshop has let go of the page's scrolling.)
+    requestAnimationFrame(() => document.getElementById(`place-${place}`)?.scrollIntoView({ block: 'start' }));
+  }, []);
+
   const realmFailed = useCallback(() => {
     setFailed(true);
     setMode('scroll');
@@ -71,12 +89,23 @@ export function App() {
 
   return (
     <>
-      <Scroll />
+      <Scroll onOpen={setWorking} resting={working !== null} />
+      {mode === 'scroll' && working && (
+        <Workshop
+          place={working}
+          placeName={places.find((place) => place.id === working)?.name ?? ''}
+          over="scroll"
+          sound={false}
+          go={goTo}
+          onClose={() => setWorking(null)}
+        />
+      )}
       {mode === 'scroll' && canEnter && (
         <button
           type="button"
           className="enter-realm"
           onClick={() => {
+            setWorking(null);
             setRaised(true);
             setMode('realm');
           }}

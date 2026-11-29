@@ -10,6 +10,7 @@ import './scroll/scroll.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from './App';
+import { rehearse } from './system/rehearse';
 import { holdShutter } from './system/shutter';
 
 // Before anything else, so that a screenshot waits for the page to say it is ready.
@@ -35,3 +36,6 @@ if (container.firstElementChild) {
 // index.html starts the page dark where it expects the realm, and brings the
 // scroll back by itself if the app never reports in. This is the report.
 (window as Window & { houseModiLive?: boolean }).houseModiLive = true;
+
+// For checking the site from a script (see rehearse.ts). Does nothing for a visitor.
+rehearse();

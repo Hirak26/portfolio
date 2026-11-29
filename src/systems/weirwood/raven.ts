@@ -139,12 +139,19 @@ interface Reading {
   sought: Sought[];
   /** Long enough to be a posting pasted in, not a question put. */
   long: boolean;
+  /** Longer still: not a question at all, but a job posting pasted whole. */
+  posting: boolean;
   /** The words that marked the kind of question, for a kind that can be narrowed by them ("hackathons"). */
   marking: { raw: string; term: string }[];
   heard: { said: string; as: string }[];
   /** The terms of the names that were recognised, to mark in what is shown. */
   named: string[];
 }
+
+/** The longest question read: room for a job posting pasted whole. What comes after is not read. */
+export const LONGEST = 6000;
+/** Past this many words, what was pasted is not a question but a posting, and is read as one. */
+const POSTING = 60;
 
 const and = (items: readonly string[]) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const said = (word: string) => `“${word}”`;
@@ -202,6 +209,14 @@ export function createRaven(archive: Archive): Raven {
       .filter((term) => !memory.knows(term)),
   );
   /** Terms the record sets down as skills: in the chain, or in a project's list of what it was built with. */
+  /** Each skill the record lists, as it is written there, with the words it is found by. (A one-letter skill, C or R, is left out: in a posting pasted whole, a lone letter is as likely "R&D".) */
+  const listed = archive.passages
+    .filter((passage) => passage.shelf === 'skills')
+    .flatMap((passage) => passage.text.slice(passage.text.indexOf(':') + 1).match(/[^,()]+/g) ?? [])
+    .map((name) => name.replace(/\.$/, '').trim())
+    .filter((name) => name.length > 1)
+    .map((name) => ({ name, terms: unique(keyOf(name)) }))
+    .filter((skill) => skill.terms.length > 0);
   const skills = new Set(archive.passages.filter((passage) => passage.shelf === 'skills' || (passage.shelf === 'projects' && passage.id === passage.of)).flatMap((passage) => keyOf(passage.text)));
   /**
    * Terms that are names, and are written back with the record's capitals: a skill listed in one word
@@ -238,7 +253,7 @@ export function createRaven(archive: Archive): Raven {
   const contact = byId.get('contact');
 
   function read(asked: string): Reading {
-    const text = asked.trim().replace(/\s+/g, ' ').slice(0, 300);
+    const text = asked.trim().replace(/\s+/g, ' ').slice(0, LONGEST);
     const lower = text
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
@@ -327,7 +342,8 @@ export function createRaven(archive: Archive): Raven {
       sought.push({ raw: word.raw, term: word.term, kind: 'lost', start, end, marked: word.capital, slot, outside: false });
     });
 
-    return { asked: text, lower, topics, cues: found, sought, long: wordsOf(text).length > 14, marking, heard, named };
+    const length = wordsOf(text).length;
+    return { asked: text, lower, topics, cues: found, sought, long: length > 14, posting: length > POSTING, marking, heard, named };
   }
 
   /**
@@ -359,7 +375,8 @@ export function createRaven(archive: Archive): Raven {
       phrases.push(run.map((word) => word.raw).join(' '));
       at = to;
     }
-    return { phrases: unique(phrases).slice(0, 4), swallowed, telling };
+    // (A question names a thing or two; a posting pasted whole may ask for a dozen, and all that are missing are worth telling.)
+    return { phrases: unique(phrases).slice(0, reading.long ? 10 : 4), swallowed, telling };
   }
 
   function answer(asked: string): Answer {
@@ -455,6 +472,32 @@ export function createRaven(archive: Archive): Raven {
     if (wordsOf(reading.asked).length === 0) {
       say('Ask, and I will look. His work, his skills, his schooling, a place on this map: whatever is written.');
       return done('greeting', 'nothing asked');
+    }
+
+    // A posting pasted whole. It is no question, though it is full of the words questions use ("pay", "contact",
+    // "thank you for applying"), so none of the readings below is tried on it. What can be done with it honestly
+    // is to say which of the tools it names the record names, which it does not, and lay out the record for the
+    // kind of role it is for.
+    if (reading.posting) {
+      const named = topics.find((topic) => topic.kind === 'role');
+      // (Where it names no kind of role that the record puts him forward for, the nearest is taken.)
+      const nearest = named ? undefined : memory.search(wanted, { among: (passage) => passage.shelf === 'roles' })[0]?.passage;
+      const role = seats.find((entry) => `role:${entry.id}` === (named?.id ?? nearest?.id));
+      const pitch = role ? byId.get(`role:${role.id}`) : undefined;
+      // The skills the record lists, each as the record writes it, that the posting names: by every word of the
+      // skill, or by a word of it that is a name ("ControlLogix" is enough for "ControlLogix/CompactLogix PLCs").
+      const terms = new Set(known.map((word) => word.term));
+      const has = unique(listed.filter((skill) => skill.terms.every((term) => terms.has(term)) || skill.terms.some((term) => proper.has(term) && terms.has(term))).map((skill) => skill.name));
+      say(`This reads as a posting${role ? ` for ${a(role.title)}` : ''}, not a question. I have set what it names against the record.`);
+      if (has.length) say(`Of the tools and skills it names, the record names ${count(has.length)}: ${and(has.slice(0, 24))}.`);
+      if (lost.length) say(`It says nothing of ${and(lost.map(said))}.`);
+      say('I match names. Years, degrees, licences and the like I do not weigh, and whether he fits is yours to judge.');
+      if (pitch) quote(pitch, true);
+      const proof = pick(memory.search(wanted, { among: (passage) => isDeed(passage) && (!role || (passage.roles?.includes(role.id) ?? false)) }), 4, 0.1);
+      for (const hit of proof) quote(hit.passage, true, hit.score);
+      const told = done(lost.length ? 'partly' : 'told', `a posting${role ? ` for ${a(role.title)}` : ''}, pasted whole`, lost);
+      // (A posting's "role", "build" and "looking" mark no kind of question, and the names it brushes against are not what it is about.)
+      return { ...told, working: { ...told.working, marking: [], names: role ? [{ name: role.title, kind: 'role' }] : [] } };
     }
 
     if (THANKS.test(lower)) {

@@ -225,7 +225,9 @@ export const OUTSIDE =
   'symfony jquery redux graphql tailwind bootstrap webpack elasticsearch cassandra neo4j sqlite oracle mariadb mssql couchbase redshift bigquery databricks airflow dbt flink ' +
   'rabbitmq nats pulsar tableau powerbi looker grafana prometheus datadog splunk jenkins ansible puppet chef helm argo circleci gitlab bitbucket heroku netlify firebase supabase ' +
   'keras jax xgboost lightgbm opencv spacy nltk ignition siemens wonderware dnp3 profinet ethercat bacnet labview solidity ethereum unity unreal android ios salesforce sap ' +
-  'sharepoint excel powerpoint photoshop wordpress shopify reinforcementlearning timeseries reactnative';
+  'sharepoint excel powerpoint photoshop wordpress shopify reinforcementlearning timeseries reactnative ' +
+  // (Names a controls or platform posting asks for, met when whole postings began to be read.)
+  'autocad vmware hyperv codesys profibus citect studio5000 tiaportal activedirectory windowsserver';
 
 /**
  * Things said in several words that the record, or a visitor, says in one. A
@@ -253,6 +255,11 @@ export const PHRASES: { [said: string]: string } = {
   'dot net': '.NET',
   'react js': 'React',
   'sql server': 'mssql',
+  'studio 5000': 'studio5000',
+  'tia portal': 'tiaportal',
+  'active directory': 'activedirectory',
+  'windows server': 'windowsserver',
+  'hyper v': 'hyperv',
   'ms sql': 'mssql',
   'power bi': 'powerbi',
   'next js': 'nextjs',

@@ -66,9 +66,15 @@ const TICKS: { [state in State]: string } = { ok: '✓', bad: '✗', wait: '…'
 function Rung({ state, title, children }: { state: State; title: string; children: ReactNode }) {
   return (
     <li data-state={state}>
-      <span className="ib-tick" aria-label={state === 'ok' ? 'Checked' : state === 'bad' ? 'Failed' : state === 'wait' ? 'Waiting' : undefined}>
-        {TICKS[state]}
-      </span>
+      {state === 'idle' ? (
+        <span className="ib-tick" aria-hidden="true">
+          {TICKS[state]}
+        </span>
+      ) : (
+        <span className="ib-tick" role="img" aria-label={state === 'ok' ? 'Checked' : state === 'bad' ? 'Failed' : 'Waiting'}>
+          {TICKS[state]}
+        </span>
+      )}
       <div>
         <h4>{title}</h4>
         {children}

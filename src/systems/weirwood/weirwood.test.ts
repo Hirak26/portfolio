@@ -4,7 +4,7 @@ import { examine } from './examine';
 import { OUTSIDE } from './lexicon';
 import { createMemory, termFor } from './memory';
 import { QUESTIONS, TAUGHT } from './questions';
-import { createRaven } from './raven';
+import { createRaven, LONGEST } from './raven';
 import { writeRecord } from './record';
 import { theRaven } from './theRaven';
 import { FIRST_TRY, UNSEEN } from './unseen';
@@ -199,6 +199,36 @@ describe('the memory', () => {
   });
 });
 
+/** A posting as a recruiter would paste it: written for these tests, in the manner of a real one. */
+const POSTING = `Controls & SCADA Software Engineer
+
+About the role
+Our Water Technologies group designs, builds and supports control systems for municipal water and wastewater plants across the Midwest. We are looking for a Controls & SCADA Software Engineer to join the automation team. You will take projects from the control narrative through factory acceptance testing, site commissioning and long-term support, working alongside process engineers, electricians and plant operators.
+
+What you will do
+- Develop PLC programs in ladder logic, function block and structured text for Rockwell ControlLogix and CompactLogix controllers using Studio 5000.
+- Build HMI and SCADA applications in FactoryTalk View SE and Ignition, including alarm management, trending and historian configuration.
+- Configure industrial networks and protocols: EtherNet/IP, Modbus TCP, OPC UA and DNP3 telemetry to remote lift stations.
+- Write Python scripts and SQL queries for reporting, data validation and integration with the plant's Microsoft SQL Server historian and CMMS.
+- Support the plant cybersecurity program: network segmentation, intrusion detection, patching and backup of control system assets in line with ISA/IEC 62443.
+- Troubleshoot instrumentation, VFDs and control loops on site, and tune PID loops during commissioning.
+- Prepare control narratives, I/O lists, loop drawings in AutoCAD Electrical and operation and maintenance manuals.
+
+What you bring
+- Bachelor's degree in Electrical Engineering, Computer Science or a related field.
+- 2+ years of experience programming PLCs and HMIs, preferably in water or wastewater.
+- Working knowledge of Rockwell FactoryTalk; experience with Siemens TIA Portal or Wonderware is a plus.
+- Familiarity with virtualization (VMware), Windows Server and Active Directory.
+- Clear written and verbal communication, and comfort working directly with operators.
+- Valid driver's license and willingness to travel up to 30% to client sites.
+
+Nice to have
+- Experience with Docker, Git and CI/CD for automation projects.
+- Exposure to machine learning for anomaly detection or predictive maintenance.
+- PE license or EIT.
+
+We offer competitive pay, comprehensive benefits, a 401(k) match and tuition reimbursement. We are an equal opportunity employer.`;
+
 describe('the raven', () => {
   const raven = theRaven();
   const texts = new Set(raven.passages.map((passage) => passage.text));
@@ -320,6 +350,57 @@ describe('the raven', () => {
       const answer = raven.answer(question);
       for (const line of answer.lines) expect(line.text, question).not.toMatch(/100\s?%|1\.0\b|perfect/i);
     }
+  });
+
+  it('reads a whole posting as a posting: what it names that the record names, what it does not, and the record for that kind of role', () => {
+    const answer = raven.answer(POSTING);
+    expect(answer.read).toBe('a posting for a Controls & SCADA Software Engineer, pasted whole');
+    expect(answer.manner).toBe('partly');
+    // Skills are named as the record writes them, and found by a name within them.
+    const names = answer.lines.find((line) => line.text.startsWith('Of the tools and skills it names'))?.text ?? '';
+    for (const skill of ['Python', 'SQL', 'Docker', 'SCADA/HMI', 'Rockwell FactoryTalk', 'ControlLogix PLCs', 'Modbus/TCP', 'OPC-UA']) expect(names, skill).toContain(skill);
+    // It is read to its end: these are asked for in its last lines, a long way past where a question would stop.
+    for (const tool of ['Ignition', 'Wonderware', 'VMware', 'AutoCAD']) expect(answer.silentOn.join('; '), tool).toContain(tool);
+    expect(POSTING.indexOf('VMware')).toBeGreaterThan(1500);
+    // It says what it cannot weigh, quotes the record for the role, and quotes nothing that is not the record.
+    expect(answer.lines.some((line) => /Years, degrees, licences and the like I do not weigh/.test(line.text))).toBe(true);
+    expect(answer.sources[0]?.passage.id).toBe('role:controls');
+    expect(answer.sources.length).toBeGreaterThanOrEqual(4);
+    for (const line of answer.lines) if (line.quoted) expect(texts.has(line.text), line.text).toBe(true);
+  });
+
+  it('is not thrown by the words a posting is full of, which in a question would mean something else', () => {
+    // "Competitive pay", "contact us", "thank you": each of these alone would be answered as a question about pay,
+    // about reaching him, or as a farewell.
+    const answer = raven.answer(POSTING);
+    expect(POSTING).toMatch(/competitive pay/);
+    expect(answer.read).toMatch(/^a posting/);
+    expect(raven.answer(`${POSTING} Thank you for your interest. To apply, contact our recruiting team by email.`).read).toMatch(/^a posting/);
+    // The same words in a question are still read as a question.
+    expect(raven.answer('What pay does he expect?').manner).toBe('silent');
+  });
+
+  it('takes the nearest kind of role where a posting names none he is put forward for, and no lone letter for a language', () => {
+    const answer = raven.answer(
+      'Platform team, R&D group. We run a streaming platform for market data and are hiring. You will build and operate pipelines on AWS with Kafka and Spark, ' +
+        'model data in Snowflake, orchestrate jobs with Airflow and dbt, and keep services healthy on Kubernetes with Terraform. You have three or more years with Python and SQL, ' +
+        'care about data quality and testing, write clear design documents, and enjoy working with analysts. Experience with Scala or Rust is a plus, as is Flink. Class C licence not required.',
+    );
+    expect(answer.read).toBe('a posting for a Data Engineer, pasted whole');
+    expect(answer.silentOn).toEqual(expect.arrayContaining(['Airflow', 'dbt', 'Scala', 'Rust', 'Flink']));
+    const names = answer.lines.find((line) => line.text.startsWith('Of the tools and skills it names'))?.text ?? '';
+    expect(names).toMatch(/Kafka/);
+    expect(names).not.toMatch(/\bR\b|\bC\b/);
+    for (const line of answer.lines) if (line.quoted) expect(texts.has(line.text), line.text).toBe(true);
+  });
+
+  it('reads the longest posting it will take quickly, and no further', () => {
+    const long = `${POSTING} `.repeat(4);
+    expect(long.length).toBeGreaterThan(LONGEST);
+    const started = performance.now();
+    const answer = raven.answer(long);
+    expect(performance.now() - started).toBeLessThan(250);
+    expect(answer.asked.length).toBeLessThanOrEqual(LONGEST);
   });
 
   it('does not let a thing only this site’s own places name pass for his experience', () => {

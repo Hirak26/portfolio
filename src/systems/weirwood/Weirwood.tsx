@@ -12,7 +12,7 @@ import { releaseShutter } from '../../system/shutter';
 import type { SystemProps } from '../registry';
 import { examine, type Row } from './examine';
 import { QUESTIONS } from './questions';
-import type { Answer, Looked, Source } from './raven';
+import { LONGEST, type Answer, type Looked, type Source } from './raven';
 import { theRaven } from './theRaven';
 import { FIRST_TRY } from './unseen';
 import { wordsOf } from './words';
@@ -42,6 +42,9 @@ const PRESETS: { [name: string]: string } = {
   post: 'What did he do at CloudFinity?',
   skills: 'What are his skills?',
 };
+
+/** A question as it is shown back: a long one (a pasted posting) is cut short, with its length said. */
+const shown = (question: string, keep: number) => (question.length <= keep ? question : `${question.slice(0, keep).trimEnd()}… (${wordsOf(question).length} words in all)`);
 
 /** For stills, with `?trouble=type&later`: this is typed into the box a key at a time, and sent with Enter. */
 const REHEARSAL = 'What does he do at Mercor?';
@@ -81,26 +84,26 @@ function Marked({ text, marks }: { text: string; marks: readonly string[] }) {
 /** The heart tree's face: bark, two carved eyes, a mouth, and the red sap they weep. */
 function Face({ woke }: { woke: number }) {
   return (
-    <svg className="ww-face" viewBox="0 0 140 150" aria-hidden="true" key={woke} data-woke={woke > 0 || undefined}>
+    <svg className="wd-face" viewBox="0 0 140 150" aria-hidden="true" key={woke} data-woke={woke > 0 || undefined}>
       <defs>
-        <linearGradient id="ww-bark" x1="0" x2="1">
+        <linearGradient id="wd-bark" x1="0" x2="1">
           <stop offset="0" stopColor="#9d9076" />
           <stop offset="0.3" stopColor="#ece4d0" />
           <stop offset="0.62" stopColor="#e4dac3" />
           <stop offset="1" stopColor="#8f8268" />
         </linearGradient>
-        <radialGradient id="ww-sap" cx="0.5" cy="0.4" r="0.7">
+        <radialGradient id="wd-sap" cx="0.5" cy="0.4" r="0.7">
           <stop offset="0" stopColor="#e0452f" />
           <stop offset="1" stopColor="#5e1010" />
         </radialGradient>
       </defs>
       {/* The bole, flaring into roots, with two boughs leaving the picture. */}
       <path
-        className="ww-trunk"
+        className="wd-trunk"
         d="M14 150 C30 138 36 120 35 96 C34 74 30 58 22 40 L8 22 L16 16 L32 32 C36 20 38 10 36 0 L104 0 C102 10 104 20 108 32 L124 16 L132 22 L118 40 C110 58 106 74 105 96 C104 120 110 138 126 150 Z"
-        fill="url(#ww-bark)"
+        fill="url(#wd-bark)"
       />
-      <g className="ww-grain">
+      <g className="wd-grain">
         <path d="M44 150 C47 128 44 104 44 86" />
         <path d="M58 150 C57 140 59 134 58 126" />
         <path d="M84 150 C85 138 82 132 84 124" />
@@ -110,19 +113,19 @@ function Face({ woke }: { woke: number }) {
         <path d="M30 150 C36 144 40 138 42 130" />
         <path d="M110 150 C104 144 100 138 98 130" />
       </g>
-      <g className="ww-eyes">
+      <g className="wd-eyes">
         <path d="M42 62 C48 51 60 51 66 64 C59 71 49 71 42 62 Z" />
         <path d="M74 64 C80 51 92 51 98 62 C91 71 81 71 74 64 Z" />
       </g>
-      <g className="ww-tears">
+      <g className="wd-tears">
         <path d="M52 69 C51 82 54 90 52 106" />
         <path d="M58 69 C59 77 57 81 58 88" />
         <path d="M88 69 C89 84 86 94 88 114" />
         <path d="M82 69 C81 75 83 79 82 84" />
       </g>
-      <path className="ww-mouth" d="M50 118 C56 111 62 115 70 112 C78 115 84 111 90 118 C84 129 78 124 70 128 C62 124 56 129 50 118 Z" />
-      <path className="ww-tears" d="M70 127 C71 134 69 138 70 145" />
-      <g className="ww-leaves">
+      <path className="wd-mouth" d="M50 118 C56 111 62 115 70 112 C78 115 84 111 90 118 C84 129 78 124 70 128 C62 124 56 129 50 118 Z" />
+      <path className="wd-tears" d="M70 127 C71 134 69 138 70 145" />
+      <g className="wd-leaves">
         <path d="M2 14 l5 -9 l3 6 l8 -4 l-3 9 l8 2 l-8 5 l3 8 l-9 -3 l-4 8 l-2 -9 l-9 1 l6 -7 Z" />
         <path d="M118 2 l4 -7 l2 5 l7 -3 l-3 7 l7 2 l-7 4 l2 7 l-7 -3 l-3 6 l-2 -7 l-7 1 l5 -6 Z" transform="translate(4 8)" />
         <path d="M120 58 l3 -5 l2 4 l5 -2 l-2 5 l5 2 l-5 3 l1 5 l-5 -2 l-3 4 l-1 -5 l-5 0 l4 -4 Z" />
@@ -147,23 +150,23 @@ function Sources({ sources, go }: { sources: readonly Source[]; go: ((place: Pla
     }
   });
   return (
-    <ol className="ww-sources">
+    <ol className="wd-sources">
       {groups.map((group, at) => {
         // (One way to each place is enough, on the first heading told there.)
         const place = group.place && groups.findIndex((other) => other.place === group.place) === at ? placeById.get(group.place) : undefined;
         return (
           <li key={group.heading}>
-            <span className="ww-numbers">
+            <span className="wd-numbers">
               {group.numbers.map((number) => (
-                <b key={number} id={`ww-source-${number}`}>
+                <b key={number} id={`wd-source-${number}`}>
                   {number}
                 </b>
               ))}
             </span>
             <div>
-              <p className="ww-heading">{group.heading}</p>
+              <p className="wd-heading">{group.heading}</p>
               {group.score !== null && best > 0 && (
-                <p className="ww-score" title="How well the passage matched the words looked for (BM25)">
+                <p className="wd-score" title="How well the passage matched the words looked for (BM25)">
                   <i style={{ width: `${Math.max(6, (group.score / best) * 100)}%` }} />
                   <span>match {group.score.toFixed(1)}</span>
                 </p>
@@ -181,16 +184,23 @@ function Sources({ sources, go }: { sources: readonly Source[]; go: ((place: Pla
   );
 }
 
+/** How many of a question's words are set out one by one beside the answer. A posting pasted whole has hundreds. */
+const MOST_WORDS = 26;
+
 function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undefined }) {
   const { answer } = turn;
+  // Of a long reading, what is shown is what a reader most wants: the words not found, then the rarest of those that were.
+  const read = answer.working.words.filter((word) => word.fate !== 'passed');
+  const weight = (word: Looked) => (word.fate === 'missing' ? 3 : word.fate === 'found' ? (word.rarity ?? 0) : 2);
+  const told = answer.working.words.length <= MOST_WORDS ? answer.working.words : [...read].sort((a, b) => weight(b) - weight(a)).slice(0, MOST_WORDS);
   return (
-    <div className="ww-told" data-manner={answer.manner}>
-      <section className="ww-answer" role="status" aria-live="polite">
-        <p className="ww-asked">
-          <span>You asked</span> {answer.asked || '(nothing)'}
+    <div className="wd-told" data-manner={answer.manner}>
+      <section className="wd-answer" role="status" aria-live="polite">
+        <p className="wd-asked">
+          <span>You asked</span> {shown(answer.asked, 280) || '(nothing)'}
         </p>
         {answer.heard.map((mend) => (
-          <p className="ww-mend" key={mend.said}>
+          <p className="wd-mend" key={mend.said}>
             I have read “{mend.said}” as “{mend.as}”.
           </p>
         ))}
@@ -198,22 +208,22 @@ function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undef
           const source = line.from === undefined ? undefined : answer.sources[line.from];
           if (!line.quoted || !source) {
             return (
-              <p className="ww-says" key={at}>
+              <p className="wd-says" key={at}>
                 {line.text}
               </p>
             );
           }
           return (
             <blockquote key={at}>
-              {line.lead && <span className="ww-lead">{line.lead}</span>}
+              {line.lead && <span className="wd-lead">{line.lead}</span>}
               <p>
                 “<Marked text={line.text} marks={source.marks} />”{' '}
-                <a href={`#ww-source-${(line.from as number) + 1}`} aria-label={`Source ${(line.from as number) + 1}: ${source.passage.heading}`}>
+                <a href={`#wd-source-${(line.from as number) + 1}`} aria-label={`Source ${(line.from as number) + 1}: ${source.passage.heading}`}>
                   {(line.from as number) + 1}
                 </a>
               </p>
               {source.passage.links && (
-                <p className="ww-links">
+                <p className="wd-links">
                   {source.passage.links.map((link) => (
                     <a href={link.href} key={link.href} rel="noopener">
                       {link.label}
@@ -226,11 +236,11 @@ function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undef
         })}
       </section>
 
-      <aside className="ww-working" aria-label="How the raven read the question">
+      <aside className="wd-working" aria-label="How the raven read the question">
         <h3>How he read it</h3>
-        <p className="ww-read">As {answer.read}.</p>
+        <p className="wd-read">As {answer.read}.</p>
         {(answer.working.names.length > 0 || answer.working.marking.length > 0 || answer.working.words.length > 0) && (
-          <ul className="ww-words">
+          <ul className="wd-words">
             {answer.working.names.map((name) => (
               <li key={`name-${name.name}`} data-fate="named">
                 <b>{name.name}</b>
@@ -243,13 +253,13 @@ function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undef
                 <span>says what kind of question</span>
               </li>
             ))}
-            {answer.working.words.map((word, at) => (
+            {told.map((word, at) => (
               <li key={`word-${at}`} data-fate={word.fate}>
                 <b>{word.word}</b>
                 <span>
                   {word.fate === 'mended' ? `read as ${word.as}` : word.fate === 'kin' ? `not in the record; looked for as ${word.as}` : FATES[word.fate]}
                   {word.fate !== 'missing' && word.fate !== 'passed' && word.rarity !== undefined && (
-                    <i className="ww-rare" title="How rare the word is in the record: a rare word counts for more">
+                    <i className="wd-rare" title="How rare the word is in the record: a rare word counts for more">
                       <i style={{ width: `${Math.round(word.rarity * 100)}%` }} />
                     </i>
                   )}
@@ -258,13 +268,18 @@ function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undef
             ))}
           </ul>
         )}
+        {told.length < answer.working.words.length && (
+          <p className="wd-took">
+            These are {told.length} of the {answer.working.words.length} words read: those the record lacks, and the rarest of those it has.
+          </p>
+        )}
         {answer.sources.length > 0 && (
           <>
             <h3>Where it stands in the record</h3>
             <Sources sources={answer.sources} go={go} />
           </>
         )}
-        <p className="ww-took">
+        <p className="wd-took">
           {answer.working.passages} passages searched in {turn.took < 1 ? 'under a millisecond' : `${turn.took.toFixed(0)} ms`}, in your browser. No language model.
         </p>
       </aside>
@@ -284,7 +299,8 @@ function wanted(row: Row): string {
   const quotes = [...(question.wants ?? []), ...(question.any ?? [])];
   if (question.silent && quotes.length === 0) return 'should say the record is silent';
   if (question.manner?.includes('greeting')) return 'should speak for himself';
-  return `${question.silent ? 'should say what is missing, and quote' : 'should quote'} ${quotes.length} passage${quotes.length === 1 ? '' : 's'}${question.any ? ' (any one)' : ''}`;
+  if (quotes.length === 0 && question.first) return 'should quote the right passage first';
+  return `${question.silent ? 'should say what is missing, and quote' : 'should quote'} ${quotes.length} passage${quotes.length === 1 ? '' : 's'}${question.any ? ' (any one)' : ''}${question.first ? ', the right one first' : ''}`;
 }
 
 function Trial({ onAsk }: { onAsk(question: string): void }) {
@@ -297,8 +313,8 @@ function Trial({ onAsk }: { onAsk(question: string): void }) {
   );
 
   return (
-    <div className="ww-trial">
-      <div className="ww-counts">
+    <div className="wd-trial">
+      <div className="wd-counts">
         <p data-is="honest">
           <b>
             {FIRST_TRY.right} <i>of {FIRST_TRY.asked}</i>
@@ -324,7 +340,7 @@ function Trial({ onAsk }: { onAsk(question: string): void }) {
           </span>
         </p>
       </div>
-      <p className="ww-trial-note">
+      <p className="wd-trial-note">
         Run just now in your browser: {report.rows.length} questions in {report.took.toFixed(0)} ms. Of the {report.unanswerable.asked} the record cannot answer he kept silent on{' '}
         {report.unanswerable.right}; of the {report.answerable.asked} it can, he quoted the right passages for {report.answerable.right}. None of the {FIRST_TRY.wrong.length} first-try
         misses was a false statement about Hirak: nine were silences he had no need to keep.{' '}
@@ -332,25 +348,25 @@ function Trial({ onAsk }: { onAsk(question: string): void }) {
           Run it again
         </button>
       </p>
-      <div className="ww-shows" role="group" aria-label="Which questions to show">
+      <div className="wd-shows" role="group" aria-label="Which questions to show">
         {SHOWS.map((entry) => (
           <button type="button" key={entry.id} aria-pressed={entry.id === show} onClick={() => setShow(entry.id)}>
             {entry.name}
           </button>
         ))}
       </div>
-      <ol className="ww-rows">
+      <ol className="wd-rows">
         {rows.map((row) => (
           <li key={`${row.question.set}-${row.question.ask}`} data-right={row.right}>
-            <span className="ww-mark">{row.right ? '✓' : '✗'}</span>
+            <span className="wd-mark">{row.right ? '✓' : '✗'}</span>
             <button type="button" onClick={() => onAsk(row.question.ask)} title="Put this question to him">
               {row.question.ask || '(nothing asked)'}
             </button>
-            <span className="ww-wanted">
+            <span className="wd-wanted">
               {row.right ? wanted(row) : row.why}
               {missed.has(row.question.ask) ? ' · missed at first try' : ''}
             </span>
-            <span className="ww-set">{row.question.set === 'unseen' ? 'held back' : 'tuned on'}</span>
+            <span className="wd-set">{row.question.set === 'unseen' ? 'held back' : 'tuned on'}</span>
           </li>
         ))}
       </ol>
@@ -411,44 +427,55 @@ export default function Weirwood({ go }: SystemProps) {
   const before = [...new Set(turns.slice(0, -1).map((old) => old.answer.asked))].slice(-5);
 
   return (
-    <div className="ww">
-      <div className="ww-leaves-row" role="tablist" aria-label="The Weirwood’s two leaves">
+    <div className="wd">
+      <div className="wd-leaves-row" role="tablist" aria-label="The Weirwood’s two leaves">
         {LEAVES.map((entry) => (
-          <button type="button" role="tab" key={entry.id} id={`ww-tab-${entry.id}`} aria-selected={entry.id === leaf} aria-controls="ww-leaf" onClick={() => setLeaf(entry.id)}>
+          <button type="button" role="tab" key={entry.id} id={`wd-tab-${entry.id}`} aria-selected={entry.id === leaf} aria-controls="wd-leaf" onClick={() => setLeaf(entry.id)}>
             <b>{entry.name}</b>
             <i>{entry.plain}</i>
           </button>
         ))}
       </div>
 
-      <div className="ww-leaf" id="ww-leaf" role="tabpanel" aria-labelledby={`ww-tab-${leaf}`} data-leaf={leaf}>
+      <div className="wd-leaf" id="wd-leaf" role="tabpanel" aria-labelledby={`wd-tab-${leaf}`} data-leaf={leaf}>
         {leaf === 'trial' ? (
           <Trial onAsk={put} />
         ) : (
           <>
-            <form className="ww-ask" onSubmit={submit}>
+            <form className="wd-ask" onSubmit={submit}>
               <Face woke={turns.length} />
               <div>
-                <label htmlFor="ww-question">
+                <label htmlFor="wd-question">
                   Ask the Three-Eyed Raven <q>The past is already written. The ink is dry.</q>
                 </label>
-                <div className="ww-box">
+                <div className="wd-box">
                   <input
-                    id="ww-question"
+                    id="wd-question"
                     ref={box}
                     type="text"
                     value={text}
-                    maxLength={300}
-                    placeholder="Has he worked with Kafka? What did he do at Mercor? Is he a fit for a controls role?"
+                    maxLength={LONGEST}
+                    placeholder="Has he worked with Kafka? Is he a fit for a controls role? Or paste a job posting."
                     autoComplete="off"
                     spellCheck={false}
                     onChange={(event) => setText(event.currentTarget.value)}
+                    onPaste={(event) => {
+                      // A posting comes in many lines, and a one-line box drops the breaks between them, in some
+                      // browsers running the words on either side together. So the breaks are made spaces here.
+                      const pasted = event.clipboardData.getData('text');
+                      if (!/[\r\n]/.test(pasted)) return;
+                      event.preventDefault();
+                      const input = event.currentTarget;
+                      const from = input.selectionStart ?? input.value.length;
+                      const to = input.selectionEnd ?? input.value.length;
+                      setText(`${input.value.slice(0, from)}${pasted.replace(/\s+/g, ' ').trim()}${input.value.slice(to)}`.slice(0, LONGEST));
+                    }}
                   />
                   <button type="submit" disabled={text.trim() === ''}>
                     Ask
                   </button>
                 </div>
-                <p className="ww-try">
+                <p className="wd-try">
                   <span>Or ask:</span>
                   {TO_ASK.map((question) => (
                     <button type="button" key={question} onClick={() => put(question)}>
@@ -457,11 +484,11 @@ export default function Weirwood({ go }: SystemProps) {
                   ))}
                 </p>
                 {before.length > 0 && (
-                  <p className="ww-try ww-before">
+                  <p className="wd-try wd-before">
                     <span>Asked before:</span>
                     {before.map((question) => (
                       <button type="button" key={question} onClick={() => put(question)}>
-                        {question}
+                        {shown(question, 60)}
                       </button>
                     ))}
                   </p>
@@ -472,17 +499,17 @@ export default function Weirwood({ go }: SystemProps) {
             {turn ? (
               <Told turn={turn} go={go} key={turns.length} />
             ) : (
-              <div className="ww-told" data-manner="waiting">
-                <section className="ww-answer">
-                  <p className="ww-says">
+              <div className="wd-told" data-manner="waiting">
+                <section className="wd-answer">
+                  <p className="wd-says">
                     He answers only from what is written: Hirak’s record, cut into {raven.passages.length} passages. Every line of an answer is one of them, word for word, with a
                     number that shows where it stands.
                   </p>
-                  <p className="ww-says">Ask for something the record does not hold, and he will say that it does not. Try him with a language Hirak has never claimed.</p>
+                  <p className="wd-says">Ask for something the record does not hold, and he will say that it does not. Try him with a language Hirak has never claimed.</p>
                 </section>
-                <aside className="ww-working">
+                <aside className="wd-working">
                   <h3>How he works</h3>
-                  <ul className="ww-how">
+                  <ul className="wd-how">
                     <li>
                       <b>Words.</b> The question is cut into words, each reduced to its stem, so that “evaluated” finds “evaluating”.
                     </li>
@@ -503,7 +530,7 @@ export default function Weirwood({ go }: SystemProps) {
         )}
       </div>
 
-      <p className="ww-honest">
+      <p className="wd-honest">
         A search engine, not a language model. Hirak’s record is cut into {raven.passages.length} passages; a question is stemmed (Porter), names are recognised, misspellings mended,
         and the passages ranked with BM25, all written for this page and run in your browser. Every fact he gives is a passage quoted whole, so he cannot say what is not written; he can
         misread a question, or fail to find what is there. He takes each question on its own, and does not remember the last.

@@ -17,6 +17,8 @@ npm run preview    # serve the production build
 npm test           # unit tests
 node scripts/portrait.mjs   # repaint the portrait from photo/Profile.jpg
 npm run narrate    # re-render the guide's voice after editing src/content/narration.ts
+npm run seal -- record      # seal the record again in the Iron Bank's ledger after editing src/content
+node scripts/card.mjs       # remake the share card and icons (see the top of the file)
 ```
 
 Requires Node 22.12 or newer.
@@ -26,7 +28,7 @@ Requires Node 22.12 or newer.
 | Path | What lives there |
 | --- | --- |
 | `src/content/` | Everything the site knows about Hirak, as typed data. The résumé is the only source of facts; the realm (places, quotes, titles) is a storytelling layer on top. |
-| `src/scroll/` | The scroll: the full record as one fast, accessible page, with (on wide screens) a chart of the realm and a contents rail in its margins. It is prerendered at build time, so search engines, screen readers and devices without a GPU get everything. The 3D world is built over it. |
+| `src/scroll/` | The scroll: the full record as one fast, accessible page, with (on wide screens) a chart of the realm and a contents rail in its margins. It is prerendered at build time, so search engines, screen readers and devices without a GPU get everything, and every working system can be opened from it, so nothing on the site needs the 3D world. The 3D world is built over it. |
 | `src/realm/` | The realm's interface: the canvas, the title, a nameplate for every place, and the switch back to the scroll. |
 | `src/guide/` | The guide: the door where a visitor chooses voice or silence, the narrator that plays a passage and reports its current line, the tour, and the caption plate. |
 | `src/systems/` | The working systems, one per place, each loaded only when a visitor opens it. So far: the Watch (`watch/`), the raven network (`ravens/`), the waterworks (`waterworks/`), the Kingsroad planner (`kingsroad/`), the White Book (`whitebook/`), Dragonstone's trial and flames (`dragonstone/`), the Weirwood's raven (`weirwood/`) and the Iron Bank's ledger (`braavos/`). |
@@ -35,7 +37,9 @@ Requires Node 22.12 or newer.
 | `src/system/` | Device capability detection and the level-of-detail policy (`scroll`, `candle`, `torch`, `wildfire`). |
 | `src/styles/` | Design tokens: every colour and typeface, named once. |
 | `scripts/prerender.mjs` | Build step that writes the rendered scroll and search-engine metadata into `dist/index.html`. |
-| `scripts/shot.mjs` | Screenshots a page with the Windows browser from inside WSL, for checking visual work on a real GPU. |
+| `scripts/shot.mjs` | Screenshots a page with the Windows browser from inside WSL, for checking visual work on a real GPU. With `?press=…` in the address (`src/system/rehearse.ts`), the page presses its own buttons first, and can audit itself for accessibility; that switch does nothing on the public site. |
+| `scripts/card.mjs` | Makes the card shown when the site's address is shared (`public/og.jpg`, a photograph of the realm) and the icons. |
+| `public/` | Files served as they are: the guide's voice, the sigil and icons, the share card, `robots.txt`, `sitemap.xml` and the 404 page. |
 | `tools/voice/` | Offline narration pipeline (open-source neural text-to-speech). Separate package, so its heavy dependencies never reach the site. |
 | `review/` | Material for review between stages, and harness pages for building the world. Not deployed. |
 
@@ -262,6 +266,13 @@ demand.
   read, word by word, and from an answer a visitor can fly to the place on the map where
   that part of the record is told.
 
+  A job posting can be pasted in whole. Past sixty words the raven stops reading it as a
+  question (a posting is full of words that questions use: "pay", "contact", "thank you")
+  and reads it as a posting: which of the skills the record lists it names, each as the
+  record writes it; which tools it asks for that the record lacks; and the record's own
+  passages for that kind of role. It says what it cannot do, which is weigh years, degrees
+  and licences, and it leaves the judging to the reader.
+
   It is tested the way Hirak's work at Mercor tests a model (`weirwood/examine.ts`). 92
   questions were written while it was being built and used to tune it; it passes them by
   construction. Then 50 more were written in a stranger's words and put to it once: it got
@@ -325,8 +336,8 @@ demand.
 - [x] **3. The guide** — the hall around the table; the Three-Eyed Raven's narrated tour, aloud or in captions, and his raven
 - [x] **4. Working systems** — the Watch at the Wall, the raven network in the Riverlands, the waterworks at the Water Gardens, the Kingsroad planner at the Crossroads, the White Book at King's Landing, the trial and the flames at Dragonstone
 - [x] **5. The Weirwood** — the Three-Eyed Raven, an assistant that answers from the record by search, with its own trial
-- [ ] **6. Braavos** — the Iron Bank's ledger (built: the record anchored in Bitcoin, proofs checked in the browser, a line to forge, a witness's coin; under review)
-- [ ] **7. Polish and launch**
+- [ ] **6. Braavos** — the Iron Bank's ledger: the record anchored in Bitcoin, proofs checked in the browser, a line to forge, a witness's coin (built; awaiting the final review)
+- [ ] **7. Polish and launch** — every system opened from the scroll as well as the map; whole job postings read by the raven; an accessibility audit; the share card, icons, sitemap and 404 page (built; awaiting the final review, and then the launch)
 
 ## A note on the theme
 

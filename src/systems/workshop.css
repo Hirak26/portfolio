@@ -11,6 +11,13 @@
   animation: workshop-open 0.35s ease both;
 }
 
+/* Over the scroll it is held to the window, not to the realm's frame. */
+.workshop[data-over='scroll'] {
+  position: fixed;
+  z-index: 20;
+  background: rgb(7 5 4 / 0.82);
+}
+
 @keyframes workshop-open {
   from {
     opacity: 0;

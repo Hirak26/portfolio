@@ -66,14 +66,22 @@ function Deeds({ items }: { items: string[] }) {
   );
 }
 
-export function Scroll() {
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+
+/** The places that run a working system, in the order of the map. */
+const running = realm.flatMap((place) => {
+  const system = systems[place.id];
+  return system ? [{ place, system }] : [];
+});
+
+export function Scroll({ onOpen, resting = false }: { onOpen?(place: PlaceId): void; resting?: boolean }) {
   return (
     <>
-      <a className="skip" href="#chronicle">
+      <a className="skip" href="#chronicle" inert={resting}>
         Skip to experience
       </a>
-      <Margins />
-      <main className="scroll">
+      <Margins resting={resting} />
+      <main className="scroll" inert={resting}>
         <header className="masthead">
           <Emblem className="emblem" />
           <p className="house">{profile.house}</p>
@@ -103,11 +111,27 @@ export function Scroll() {
 
         <Epigraph quote={profile.thesis} />
 
+        <nav className="run-them" aria-label="Working systems">
+          <p>
+            {NUMBERS[running.length] ?? running.length} working systems, each a small real program that runs in your browser. Open any of them here, or find them on the map.
+          </p>
+          <ul>
+            {running.map(({ place, system }) => (
+              <li key={place.id}>
+                <button type="button" onClick={() => onOpen?.(place.id)}>
+                  <b>{system.name}</b>
+                  <span>{place.plain}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <Chapter id="seats" title="A Seat at Your Council" plain="Roles sought">
           <ul className="seats">
             {roles.map((role) => (
               <li className="seat" key={role.id}>
-                <p className="realm-title">{role.realmTitle}</p>
+                <p className="seat-title">{role.realmTitle}</p>
                 <h3>{role.title}</h3>
                 <p className="pitch">{role.pitch}</p>
                 <p className="aka">Also: {role.alsoKnownAs.join(' · ')}</p>
@@ -214,7 +238,9 @@ export function Scroll() {
             you can try.
           </p>
           <ol className="atlas">
-            {stops.map((place) => (
+            {stops.map((place) => {
+              const system = systems[place.id];
+              return (
               <li key={place.id} id={`place-${place.id}`}>
                 <h3>
                   {place.name} <span className="plain">{place.plain}</span>
@@ -222,14 +248,22 @@ export function Scroll() {
                 <p>{place.holds}</p>
                 {place.runs && (
                   <p className="runs">
-                    <b>{systems[place.id] ? 'Runs in the realm' : 'In the making'}</b> {place.runs}
+                    <b>{system ? 'Runs here' : 'In the making'}</b> {place.runs}
+                  </p>
+                )}
+                {system && (
+                  <p className="open-system">
+                    <button type="button" onClick={() => onOpen?.(place.id)}>
+                      {system.invitation}
+                    </button>
                   </p>
                 )}
                 <p className="line">
                   “{place.quote.text}” <cite>{place.quote.source}</cite>
                 </p>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </Chapter>
 

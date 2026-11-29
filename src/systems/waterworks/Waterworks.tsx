@@ -426,7 +426,7 @@ export default function WaterworksPanel(_: SystemProps) {
               : `Scan ${now.scans.toLocaleString()} changed ${stepped.changes.map((change) => `${change.tag} ${change.on ? 'on' : 'off'}`).join(', ')}.`)}
         </p>
 
-        <div className="ww-ladder" tabIndex={0} aria-label="The ladder program">
+        <div className="ww-ladder" tabIndex={0} role="region" aria-label="The ladder program">
           {asText ? (
             <pre className="ww-source">{SOURCE.trim()}</pre>
           ) : (

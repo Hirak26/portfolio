@@ -60,6 +60,15 @@ about 15 seconds; run them one at a time, since several at once time out on this
 - `review/world.html` is the bare world. `?view=x,y,z,tx,ty,tz` looks from one point at another,
   `?bench` reports frame times after the opening, `?probe` counts shaders and pipelines,
   `?without=reflections,shadows,post,fog` switches features off, `?webgl` forces the fallback.
+- Buttons can be pressed in a still. `?press=` (see `src/system/rehearse.ts`) presses the
+  named controls one after another, by the words on them, and then lets the photograph be
+  taken; use it with `?hold=<id>&later` and `--hold`:
+  `"…/?mode=scroll&hold=p1&later&press=The Three-Eyed Raven|The raven’s trial|Held back"`.
+  Steps may also be `css:<selector>`, `type:<selector>=<text>`, `wait:<ms>`, and `audit`,
+  which runs axe-core over the page as it then stands and logs each kind of accessibility
+  fault (development server only; it is never in the built site). Wait for a system to load
+  before auditing it (`css:.workshop-body > div|wait:1500|audit`), or the audit sees only
+  the frame. The switch works on this machine and its network and nowhere else.
 - Motion cannot be watched from here, only stills at chosen moments. Say so when reporting on
   anything animated; Hirak has to judge the motion himself.
 - Timings on this laptop swing by a factor of two or three between runs, and after an hour of
@@ -129,6 +138,18 @@ floor is 80% for this reason.
 - One per place, under `src/systems/<name>/`, registered in `src/systems/registry.ts` and loaded
   lazily by the workshop. A place with a registered system shows an invitation at the top of
   its page; the others still say "Still on the anvil", and the scroll says "In the making".
+- The workshop opens over the realm from a place's page, and over the scroll from the row of
+  buttons near its top and from each place in its chart (`over="scroll"`): a visitor whose
+  browser shows the scroll must be able to reach every system. A system must therefore not
+  depend on the 3D world, and `go(place)` means "fly there" in the realm and "scroll to that
+  place's entry" on the scroll. Stills: `?mode=scroll&at=<place>&open`.
+- **Every stylesheet is global**, the lazily loaded ones too. Give each system's classes a
+  prefix no other sheet uses (`watch-`, `ravens-`, `ww-` the waterworks, `kr-`, `wb-`, `ds-`/
+  `tr-`/`fl-` Dragonstone, `wd-` the Weirwood, `ib-` Braavos), and never reuse a class name
+  across sheets: `src/styles/styles.test.ts` fails if two sheets style one name. It was
+  written after two collisions shipped (the realm's `.realm-title` piled the scroll's four role
+  titles at the top of the page on narrow screens, and the Weirwood shared `ww-` with the
+  waterworks).
 - A system must be a real program, with its logic in plain modules that are tested without a
   browser, and its screen separate. Say plainly on the screen what is simulated and what is
   real, and how it relates to the résumé; never present a demo as his research or production
@@ -182,6 +203,11 @@ floor is 80% for this reason.
   new held-back set and record its first try the same way; do not quietly add to the old one.
   `node tools/weirwood/ask.mjs "question"` shows an answer and its working in the terminal;
   `--trial --wrong --show` lists what it gets wrong.
+- A question longer than sixty words is not a question but a job posting pasted whole, and
+  the raven reads it as one (the branch at the top of `answer()` in `raven.ts`): skills the
+  record lists that it names, outside tools it names that the record lacks (`OUTSIDE` in
+  `lexicon.ts`; add names there as postings turn them up), and the record for the kind of
+  role. None of the question readings is tried on it. He reads up to `LONGEST` characters.
 - Stills of the Weirwood: `?at=weirwood&t=40&open` with `&trouble=kafka|rust|silent|role|mend|post|skills`
   (a question already asked), `&trouble=trial` (its trial), `&ask=<any question>`, or
   `&trouble=type&later`, which types a question into the box and sends it.
@@ -239,7 +265,9 @@ floor is 80% for this reason.
   `node scripts/shot.mjs "http://localhost:5173/?guide=silent&trace&haste=16&hold=x1" --hold`
   (`haste` hurries the silent stopwatch; `trace=<passage>` stops a few seconds into one passage;
   `--sound` lets headless Chrome play audio, `--calm` asks for reduced motion). The whole
-  shot must finish inside 90 seconds.
+  shot must finish inside 90 seconds, and a held page is photographed after 60 whatever it
+  says: when the laptop has throttled and the world takes half a minute to rise, the tour
+  is cut off before its end, and `haste=80` is needed to see the farewell.
 - The world's clock and the audio are two clocks. The opening starts both together and they
   are not re-synchronised after that.
 
@@ -250,6 +278,11 @@ Audio cannot be checked from here at all. Voice choices are Hirak's to make by e
 
 Each stage is built on its own branch (`stage-1-opening-scene`, …) and committed when the stage is
 done. `main` only ever holds stages Hirak has reviewed: fast-forward it once he approves.
+
+The site's public address is written in three places: `index.html` (the canonical link and
+the share card's address), `public/robots.txt` and `public/sitemap.xml`. Change all three if
+the site moves to another domain. The share card (`public/og.jpg`) is a photograph of the realm;
+remake it with `scripts/card.mjs` when the realm's look changes.
 
 `origin` is `git@github.com:Hirak26/portfolio.git` (public). **Pushing `main` publishes the site**:
 Vercel builds it with `npm run build` (see `vercel.json`) and serves it at

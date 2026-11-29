@@ -63,6 +63,8 @@ export function Realm(props: {
   const [openingSkipped, setOpeningSkipped] = useState(false);
   // The place whose working system is open in the workshop, if any.
   const [working, setWorking] = useState<PlaceId | null>(debug.open && debug.attend && systems[debug.attend] ? debug.attend : null);
+  /** A place asked for while the world was still being raised. */
+  const wishedRef = useRef<PlaceId | null | undefined>(undefined);
   const workingRef = useRef(working);
   workingRef.current = working;
 
@@ -156,7 +158,14 @@ export function Realm(props: {
         setPlaces(built.places);
         setBackend(built.backend);
         setOpening(built.opening);
-        setAttending(built.attending);
+        // A place asked for before the world stood (a system opened early may send the visitor on) is gone to now.
+        const wished = wishedRef.current;
+        wishedRef.current = undefined;
+        if (wished !== undefined && wished !== built.attending) {
+          if (wished && built.opening) built.skipOpening();
+          built.attend(wished);
+        }
+        setAttending(wished !== undefined ? wished : built.attending);
         setPhase('risen');
         console.info(`realm: ${built.backend}, ${quality.tier}; ${built.startup.map(([step, ms]) => `${step} ${ms} ms`).join(', ')}`);
       })
@@ -182,7 +191,12 @@ export function Realm(props: {
   /** Send the camera to a place (or, with null, back to the whole map). */
   const attend = useCallback((place: PlaceId | null) => {
     const world = worldRef.current;
-    if (!world) return;
+    if (!world) {
+      // The world is still being raised: remember the wish, and go there when it stands.
+      wishedRef.current = place;
+      setWorking(null);
+      return;
+    }
     // Choosing a place during the opening ends the opening.
     if (place && world.opening) world.skipOpening();
     world.attend(place);

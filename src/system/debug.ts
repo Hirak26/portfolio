@@ -11,7 +11,7 @@
 //                gate: show the door even in a still
 //   ?caption=<passage>:<line>   show one line of the narration, for stills of the caption plate
 //   ?haste=8     in silence, run the narration eight times faster, to walk a whole tour quickly
-//   ?open        with ?at=<place>: open that place's working system
+//   ?open        with ?at=<place>: open that place's working system (with ?mode=scroll, over the scroll)
 //   ?trouble=…   storm | forced-off | replay: open the Watch with that already let in, a while ago
 //                (at the Riverlands: burn | war | snow; at the Water Gardens: storm | trip | dark | rags,
 //                or step, which stops the controller on its next change, or text, which shows the program as written)
@@ -30,6 +30,8 @@
 //   ?ask=…       with the Weirwood open: any question, already asked
 //   ?file=…      with Braavos open and ?trouble=copy: the address of a file to check against the ledger
 //   ?later       with ?hold: the realm does not say when the page is ready; the working system that is open will
+//   ?press=…     press the named controls one after another, then photograph the page (see rehearse.ts; use with
+//                ?hold and ?later). Only on a page served from this machine.
 //   ?rung=12     with the waterworks open: show its ladder from rung 12 (with Braavos open: show that entry of the ledger)
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead

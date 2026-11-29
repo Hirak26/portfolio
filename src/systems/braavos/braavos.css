@@ -280,6 +280,11 @@
   color: var(--good);
 }
 
+/* (On the chosen entry the chip sits on brass, and needs a darker ground to stay readable.) */
+.ib-entries button[aria-pressed='true'] .ib-state {
+  background: rgb(11 8 6 / 0.86);
+}
+
 .ib-state[data-state='bad'] {
   color: var(--bad);
 }

@@ -492,7 +492,7 @@ export default function WhiteBook(_: SystemProps) {
           <p>
             keeps every change ({room.tower.kept}) and passes each one on · reads as <b>{towerMark}</b>
           </p>
-          <p className="wb-count" aria-label="The count so far">
+          <p className="wb-count">
             {tally.made} changes written · {tally.sent} pages sent, {tally.lost} lost · {tally.twice} arrived twice · {tally.held} held back
             {tally.reach === null ? '' : ` · reaches another desk in ${tally.reach.toFixed(1)} s`}
           </p>

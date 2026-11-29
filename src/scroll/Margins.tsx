@@ -28,7 +28,7 @@ const LAND = [closed(smoothClosed(MAINLAND, 2)), closed(smoothClosed(ESSOS, 2)),
 /** The realm as a mapmaker's chart: coast, rivers, the Kingsroad, the Wall, and a numbered mark for each place. */
 function Chart() {
   return (
-    <svg className="chart" viewBox={VIEW} role="img" aria-label="A chart of the realm, with a numbered mark for each of its twelve places">
+    <svg className="chart" viewBox={VIEW} role="group" aria-label="A chart of the realm, with a numbered mark for each of its twelve places">
       <path className="chart-land" d={LAND} />
       {RIVERS.map((river, i) => (
         <path className="chart-river" d={open(river)} key={i} />
@@ -57,15 +57,15 @@ function Chart() {
   );
 }
 
-export function Margins() {
+export function Margins({ resting = false }: { resting?: boolean }) {
   return (
     <>
-      <aside className="margin margin-chart" aria-label="A chart of the realm">
+      <aside className="margin margin-chart" aria-label="A chart of the realm" inert={resting}>
         <p className="margin-title">The Realm</p>
         <Chart />
         <p className="margin-note">Each number is a place, and a part of the record. They are listed opposite.</p>
       </aside>
-      <nav className="margin margin-contents" aria-label="Contents">
+      <nav className="margin margin-contents" aria-label="Contents" inert={resting}>
         <p className="margin-title">In this scroll</p>
         <ol className="margin-chapters">
           {CHAPTERS.map((chapter) => (

@@ -38,7 +38,7 @@ const met = (count: number, of: number) => (count === of ? `all ${NUMBERS[of]} r
 const mid = (name: string) => name.replace(/^The /, 'the ');
 
 function Mark({ finding }: { finding: Finding | undefined }) {
-  if (!finding) return <span className="tr-mark" data-is="waiting" aria-label="not yet tried" />;
+  if (!finding) return <span className="tr-mark" data-is="waiting" role="img" aria-label="not yet tried" />;
   return (
     <span className="tr-mark" data-is={finding.ok ? 'met' : 'failed'}>
       {finding.ok ? '✓' : '✗'}
@@ -194,7 +194,7 @@ export function Trial({ preset }: { preset: string | undefined }) {
                     </button>
                   )}
                 </header>
-                <pre tabIndex={0} aria-label={`${champion.name}’s answer`}>
+                <pre tabIndex={0} role="region" aria-label={`${champion.name}’s answer`}>
                   <code>
                     {tint(champion.source.trimEnd()).map((piece, key) =>
                       piece.kind ? (

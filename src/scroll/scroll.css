@@ -375,7 +375,7 @@ h1 {
   box-shadow: inset 0 0 0 3px rgb(255 250 235 / 0.35), inset 0 0 0 4px rgb(125 95 51 / 0.22);
 }
 
-.seat .realm-title {
+.seat-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 0.7rem;
@@ -691,6 +691,36 @@ h1 {
   color: var(--oxblood-700);
 }
 
+.atlas .open-system {
+  margin-top: 0.6rem;
+}
+
+.atlas .open-system button,
+.run-them button {
+  border: 1px solid var(--brass-700);
+  border-radius: 2px;
+  background: var(--gall-900);
+  color: var(--vellum-50);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.atlas .open-system button {
+  padding: 0.5rem 1rem 0.42rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+}
+
+.atlas .open-system button:hover,
+.run-them button:hover {
+  background: var(--oxblood-700);
+}
+
 .atlas .line {
   font-style: italic;
 }
@@ -703,6 +733,52 @@ h1 {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--gall-400);
+}
+
+/* ---- The way into the working systems, near the top ---------------------- */
+
+.run-them {
+  margin-top: 2.2rem;
+  text-align: center;
+}
+
+.run-them p {
+  margin: 0 auto;
+  max-width: 34rem;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--gall-600);
+}
+
+.run-them ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-them button {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.55rem 0.7rem 0.5rem;
+  text-align: left;
+}
+
+.run-them b {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+.run-them span {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--vellum-300);
 }
 
 /* ---- Send a raven ------------------------------------------------------- */
@@ -776,6 +852,20 @@ h1 {
 /* ---- Narrow screens ----------------------------------------------------- */
 
 @media (max-width: 34rem) {
+  /* Eight buttons one above another would be a screen and a half of a phone; two abreast they are four short rows. */
+  .run-them ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .run-them button {
+    padding-inline: 0.55rem;
+  }
+
+  .run-them b {
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+  }
+
   body {
     font-size: 1.125rem;
   }
