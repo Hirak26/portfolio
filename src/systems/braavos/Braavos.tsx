@@ -14,7 +14,7 @@ import { bitsOfWork } from './bitcoin';
 import { hex, short, unhex, utf8, type Bytes } from './bytes';
 import { askCalendar, askExplorers, EXPLORERS, fetchHeader, nameOf, type Sighting } from './calendar';
 import { addressOfSecret, signMessage } from './ethereum';
-import { audit, findFile, lastRecord, leafBytes, PREAMBLE, proofFileFor, weigh, type Checked, type Entry, type Seal } from './ledger';
+import { audit, findFile, idOf, lastRecord, leafBytes, PREAMBLE, proofFileFor, weigh, type Checked, type Entry, type Ledger, type Seal } from './ledger';
 import { climb, leafOf, pathOf } from './merkle';
 import { validSecret } from './secp256k1';
 import { sha256 } from './sha256';
@@ -142,14 +142,16 @@ function download(name: string, bytes: Bytes | string, type: string) {
 }
 
 /** The proof of one entry, from what was sealed down to the block that holds it. */
-function Proof({ checked, live, onAsk, onForge }: { checked: Checked; live: Live | undefined; onAsk(): void; onForge(): void }) {
+function Proof({ checked, live, was, onAsk, onForge }: { checked: Checked; live: Live | undefined; was: string | undefined; onAsk(): void; onForge(): void }) {
   const { entry } = checked;
-  const seals = checked.seals.length > 0 ? checked.seals : (live?.seals ?? []);
+  /** Whether the entry has been given a number other than the one that was sent out (by the visitor, trying to rewrite it). */
+  const renumbered = was !== undefined && was !== entry.id;
+  const seals = renumbered ? [] : checked.seals.length > 0 ? checked.seals : (live?.seals ?? []);
   const seal = seals[0];
   const [sightings, setSightings] = useState<Sighting[] | 'asking' | undefined>();
-  const hashed = !checked.faults.some((fault) => /hash to its number|not written/.test(fault));
-  const linked = !checked.faults.some((fault) => /entry before/.test(fault));
-  const other = checked.faults.filter((fault) => !/hash to its number|not written|entry before/.test(fault));
+  const hashed = !checked.faults.some((fault) => fault.about === 'number');
+  const linked = !checked.faults.some((fault) => fault.about === 'link');
+  const other = checked.faults.filter((fault) => fault.about === 'record' || fault.about === 'proof');
   const calendars = checked.waiting.map((route) => (route.attestation.kind === 'pending' ? nameOf(route.attestation.uri) : ''));
 
   const askAround = async (height: number) => {
@@ -169,9 +171,10 @@ function Proof({ checked, live, onAsk, onForge }: { checked: Checked; live: Live
     }
   });
   useEffect(() => {
-    if (debug.trouble === 'ask' && live && !live.asking) releaseShutter();
-    if (debug.trouble === 'explorers' && Array.isArray(sightings)) releaseShutter();
-  }, [live, sightings]);
+    // (Where there is nothing to ask, because the entry is already sealed or is not yet, the page is ready as it is.)
+    if (debug.trouble === 'ask' && (seal || (live && !live.asking))) releaseShutter();
+    if (debug.trouble === 'explorers' && (!seal || Array.isArray(sightings))) releaseShutter();
+  }, [live, sightings, seal]);
 
   return (
     <section className="ib-proof" aria-label={`The proof of entry ${entry.n}`}>
@@ -212,14 +215,23 @@ function Proof({ checked, live, onAsk, onForge }: { checked: Checked; live: Live
         <Rung state={linked ? 'ok' : 'bad'} title="Built on the entry before">
           <p>
             {entry.n === 1
-              ? 'The first entry: it names nothing before it.'
+              ? linked
+                ? 'The first entry: it names nothing before it.'
+                : checked.faults.find((fault) => fault.about === 'link')?.says
               : linked
                 ? `Its bytes hold entry ${entry.n - 1}’s number, so entry ${entry.n - 1} cannot be altered without this number changing too.`
-                : `It does not name entry ${entry.n - 1} as that entry now stands.`}
+                : checked.faults.find((fault) => fault.about === 'link')?.says}
           </p>
         </Rung>
 
-        {seal ? (
+        {renumbered ? (
+          <Rung state="bad" title="Nothing vouches for this number">
+            <p>
+              The calendars were sent <Hash of={was} keep={12} />, the number this entry had before you changed it. They hold that one, and Bitcoin holds or will hold it; no proof leads from
+              the new number to any block.
+            </p>
+          </Rung>
+        ) : seal ? (
           <>
             <Rung state="ok" title="Carried to Bitcoin">
               <p>
@@ -310,8 +322,8 @@ function Proof({ checked, live, onAsk, onForge }: { checked: Checked; live: Live
         )}
 
         {other.map((fault) => (
-          <Rung state="bad" title="Found wrong" key={fault}>
-            <p>{fault}</p>
+          <Rung state="bad" title="Found wrong" key={fault.says}>
+            <p>{fault.says}</p>
           </Rung>
         ))}
       </ol>
@@ -325,9 +337,24 @@ type Copy = { name: string; bytes: number; mark: string; took: number; entry: En
 /** The largest file the page will hash: far more than any résumé, and little enough to hold in memory. */
 const LARGEST = 150 * 1024 * 1024;
 
-function LedgerLeaf({ found, took, onForge }: { found: ReturnType<typeof audit>; took: number; onForge(): void }) {
+/** How far the visitor has gone in rewriting the ledger: not at all, an old entry backdated, or that entry also given a new number to match. */
+type Rewrite = 0 | 1 | 2;
+
+/** A copy of the ledger with its first entry dated a year earlier, and (at the second step) renumbered to hide it. */
+function rewritten(step: Rewrite): Ledger {
+  const copy = structuredClone(theLedger);
+  const [first] = copy.entries;
+  if (!first || step === 0) return copy;
+  first.when = `${Number(first.when.slice(0, 4)) - 1}${first.when.slice(4)}`;
+  if (step === 2) first.id = idOf(first);
+  return copy;
+}
+
+function LedgerLeaf({ kept, took, onForge }: { kept: ReturnType<typeof audit>; took: number; onForge(): void }) {
+  const [rewrite, setRewrite] = useState<Rewrite>(debug.trouble === 'backdate' ? 1 : debug.trouble === 'renumber' ? 2 : 0);
+  const found = useMemo(() => (rewrite === 0 ? kept : audit(rewritten(rewrite))), [rewrite, kept]);
   const [chosen, setChosen] = useState(() => {
-    const wanted = debug.rung ?? found.entries.length;
+    const wanted = debug.rung ?? (rewrite === 1 ? 1 : rewrite === 2 ? 2 : found.entries.length);
     return Math.min(Math.max(1, wanted), Math.max(1, found.entries.length));
   });
   const [live, setLive] = useState<{ [n: number]: Live }>({});
@@ -418,7 +445,7 @@ function LedgerLeaf({ found, took, onForge }: { found: ReturnType<typeof audit>;
     setLive((old) => ({ ...old, [n]: { asking: false, answers, seals, stamp } }));
   };
 
-  const sealed = found.entries.filter((entry) => entry.seals.length > 0 || (live[entry.entry.n]?.seals.length ?? 0) > 0).length;
+  const sealed = found.entries.filter((entry) => entry.entry.id === theLedger.entries[entry.entry.n - 1]?.id && (entry.seals.length > 0 || (live[entry.entry.n]?.seals.length ?? 0) > 0)).length;
 
   return (
     <>
@@ -426,9 +453,14 @@ function LedgerLeaf({ found, took, onForge }: { found: ReturnType<typeof audit>;
         <Vault sound={found.sound} />
         <div className="ib-standing" role="status">
           <p className="ib-verdict" data-sound={found.sound}>
-            {found.sound ? 'The ledger holds.' : `The ledger does not hold: ${found.faults} thing${found.faults === 1 ? '' : 's'} found wrong.`}
+            {found.sound ? 'The ledger holds.' : 'The ledger does not hold.'}
           </p>
           <p>
+            {!found.sound && (
+              <strong>
+                {found.faults} thing{found.faults === 1 ? '' : 's'} found wrong{rewrite > 0 ? ', all of your doing' : ''}.{' '}
+              </strong>
+            )}
             {count(found.entries.length)} entr{found.entries.length === 1 ? 'y' : 'ies'}, {sealed === found.entries.length ? 'all' : sealed === 0 ? 'none yet' : sealed} anchored in Bitcoin
             {sealed < found.entries.length ? `, ${found.entries.length - sealed} on ${found.entries.length - sealed === 1 ? 'its' : 'their'} way` : ''}. Every number, link and proof was worked out
             again in your browser when you opened this, in {took < 1 ? 'under a millisecond' : `${took.toFixed(0)} ms`}.
@@ -470,6 +502,7 @@ function LedgerLeaf({ found, took, onForge }: { found: ReturnType<typeof audit>;
         <ol className="ib-entries" aria-label="The entries of the ledger">
           {found.entries.map((entry) => {
             const seals = entry.seals.length > 0 ? entry.seals : (live[entry.entry.n]?.seals ?? []);
+            const renumbered = entry.entry.id !== theLedger.entries[entry.entry.n - 1]?.id;
             return (
               <li key={entry.entry.n}>
                 <button type="button" aria-pressed={entry.entry.n === chosen} onClick={() => setChosen(entry.entry.n)} data-faulty={entry.faults.length > 0 || undefined}>
@@ -480,18 +513,59 @@ function LedgerLeaf({ found, took, onForge }: { found: ReturnType<typeof audit>;
                   <span className="ib-mark">
                     {entry.entry.kind === 'file' ? 'SHA-256' : 'Merkle root'} <Hash of={entry.entry.mark} />
                   </span>
-                  <span className="ib-state" data-state={entry.faults.length > 0 ? 'bad' : seals[0] ? 'ok' : 'wait'}>
-                    {entry.faults.length > 0 ? 'Found wrong' : seals[0] ? `In Bitcoin block ${count(seals[0].height)}` : entry.waiting.length > 0 ? 'On its way to Bitcoin' : 'Not sent'}
+                  <span className="ib-state" data-state={entry.faults.length > 0 || renumbered ? 'bad' : seals[0] ? 'ok' : 'wait'}>
+                    {entry.faults.length > 0
+                      ? 'Found wrong'
+                      : renumbered
+                        ? 'No proof for this number'
+                        : seals[0]
+                          ? `In Bitcoin block ${count(seals[0].height)}`
+                          : entry.waiting.length > 0
+                            ? 'On its way to Bitcoin'
+                            : 'Not sent'}
                   </span>
                 </button>
               </li>
             );
           })}
-          <li className="ib-next" aria-hidden="true">
-            The next entry will name entry {found.entries.length}’s number, as each names the one before.
+          <li className="ib-rewrite">
+            <h3>Try to rewrite it</h3>
+            {rewrite === 0 ? (
+              <p>Each entry names the one before it by its number. Say he wished entry 1 had been written a year sooner.</p>
+            ) : rewrite === 1 ? (
+              <p>Entry 1 now says {day(found.entries[0]?.entry.when ?? '')}, and its bytes no longer hash to its number. A careful forger would give it a new number.</p>
+            ) : (
+              <p>Entry 1 agrees with itself again. But entry 2 was built on its old number, and so was what the calendars were sent.</p>
+            )}
+            <p className="ib-ready">
+              {rewrite === 0 && (
+                <button type="button" onClick={() => (setRewrite(1), setChosen(1))}>
+                  Backdate entry 1
+                </button>
+              )}
+              {rewrite === 1 && (
+                <button type="button" onClick={() => (setRewrite(2), setChosen(Math.min(2, found.entries.length)))}>
+                  Give it a new number to match
+                </button>
+              )}
+              {rewrite > 0 && (
+                <button type="button" onClick={() => setRewrite(0)}>
+                  Put it back
+                </button>
+              )}
+            </p>
           </li>
         </ol>
-        {checked && <Proof checked={checked} live={live[checked.entry.n]} onAsk={() => void ask(checked)} onForge={onForge} key={checked.entry.n} />}
+        {checked && (
+          <Proof
+            checked={checked}
+            live={rewrite === 0 ? live[checked.entry.n] : undefined}
+            was={theLedger.entries[checked.entry.n - 1]?.id}
+            onAsk={() => void ask(checked)}
+            onForge={onForge}
+            key={`${rewrite}-${checked.entry.n}`}
+          />
+        )}
       </div>
     </>
   );
@@ -759,7 +833,7 @@ type Minted = { coin: Coin; how: 'struck' | 'wallet' | 'presented' | 'clipped'; 
 function CoinLeaf() {
   const head = theLedger.entries.at(-1);
   const [minted, setMinted] = useState<Minted | undefined>(() => {
-    if (!head || (debug.trouble !== 'coin' && debug.trouble !== 'clipped')) return undefined;
+    if (!head || (debug.trouble !== 'coin' && debug.trouble !== 'clipped' && debug.trouble !== 'present')) return undefined;
     const words = wordsOf({ entry: head.n, head: head.id, seen: today() });
     const coin = { words, signature: signMessage(words, STILL_KEY), address: addressOfSecret(STILL_KEY) };
     return debug.trouble === 'clipped' ? { coin: clipped(coin), how: 'clipped' } : { coin, how: 'struck' };
@@ -794,6 +868,19 @@ function CoinLeaf() {
   }, [wallets]);
   useEffect(() => {
     if (debug.trouble === 'wallet' && minted) releaseShutter();
+  }, [minted]);
+  // And with `?trouble=present&later`: the coin on the page is written out as "Keep the coin" writes it, and handed
+  // back through the real file box, so that what is photographed is a coin read from its own picture.
+  useEffect(() => {
+    if (debug.trouble !== 'present' || !picture.current || !present.current) return;
+    if (minted?.how === 'presented') {
+      releaseShutter();
+      return;
+    }
+    const hand = new DataTransfer();
+    hand.items.add(new File([`<?xml version="1.0" encoding="UTF-8"?>\n${picture.current.outerHTML}\n`], 'iron-coin.svg', { type: 'image/svg+xml' }));
+    present.current.files = hand.files;
+    present.current.dispatchEvent(new Event('change', { bubbles: true }));
   }, [minted]);
 
   if (!head) return <p className="ib-none">There is nothing in the ledger to witness yet.</p>;
@@ -936,7 +1023,7 @@ export default function Braavos(_: SystemProps) {
     return { found: result, took: performance.now() - started };
   }, []);
   const [leaf, setLeaf] = useState<Leaf>(() =>
-    debug.trouble === 'forge' || debug.trouble === 'rust' || debug.trouble === 'line' ? 'forge' : debug.trouble === 'coin' || debug.trouble === 'clipped' || debug.trouble === 'wallet' ? 'coin' : 'ledger',
+    debug.trouble === 'forge' || debug.trouble === 'rust' || debug.trouble === 'line' ? 'forge' : ['coin', 'clipped', 'wallet', 'present'].includes(debug.trouble ?? '') ? 'coin' : 'ledger',
   );
 
   return (
@@ -951,7 +1038,7 @@ export default function Braavos(_: SystemProps) {
       </div>
 
       <div className="ib-leaf" id="ib-leaf" role="tabpanel" aria-labelledby={`ib-tab-${leaf}`} data-leaf={leaf}>
-        {leaf === 'ledger' ? <LedgerLeaf found={found} took={took} onForge={() => setLeaf('forge')} /> : leaf === 'forge' ? <ForgeLeaf found={found} /> : <CoinLeaf />}
+        {leaf === 'ledger' ? <LedgerLeaf kept={found} took={took} onForge={() => setLeaf('forge')} /> : leaf === 'forge' ? <ForgeLeaf found={found} /> : <CoinLeaf />}
       </div>
 
       <p className="ib-honest">

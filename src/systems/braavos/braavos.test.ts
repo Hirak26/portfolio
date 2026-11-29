@@ -308,7 +308,7 @@ describe('the ledger', () => {
       change(ledger);
       const found = audit(ledger);
       expect(found.sound).toBe(false);
-      expect(found.entries[0]?.faults.join(' ')).toMatch(/changed since it was written/);
+      expect(found.entries[0]?.faults.map((fault) => fault.says).join(' ')).toMatch(/changed since it was written/);
     }
     // A forger who also rewrites the changed entry's number is caught by the next entry, which names the old one.
     const ledger = threeEntries();
@@ -317,17 +317,17 @@ describe('the ledger', () => {
     first.id = idOf(first);
     const found = audit(ledger);
     expect(found.entries[0]?.faults).toEqual([]);
-    expect(found.entries[1]?.faults.join(' ')).toMatch(/does not name the entry before/);
+    expect(found.entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/does not name the entry before/);
   });
 
   it('shows a passage changed, dropped or slipped in', () => {
     const second = (ledger: Ledger) => ledger.entries[1] as Ledger['entries'][number];
     const changed = threeEntries();
     (second(changed).leaves as { leaf: string }[])[1] = { ...(second(changed).leaves?.[1] as { id: string; leaf: string }), leaf: hex(leafOf(utf8('other words'))) };
-    expect(audit(changed).entries[1]?.faults.join(' ')).toMatch(/do not fold up/);
+    expect(audit(changed).entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/do not fold up/);
     const dropped = threeEntries();
     second(dropped).leaves?.pop();
-    expect(audit(dropped).entries[1]?.faults.join(' ')).toMatch(/do not fold up/);
+    expect(audit(dropped).entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/do not fold up/);
     const entries = threeEntries();
     entries.entries.splice(1, 1);
     expect(audit(entries).sound).toBe(false);
@@ -354,10 +354,10 @@ describe('the ledger', () => {
     // The proof says it lands on the block's root. Read again from the entry, it does not, and the audit says so.
     const claimed = sealed(header.merkleRoot);
     claimed.blocks[HEIGHT] = BLOCK;
-    expect(audit(claimed).entries[1]?.faults.join(' ')).toMatch(/does not arrive at the Merkle root of block 912095/);
+    expect(audit(claimed).entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/does not arrive at the Merkle root of block 912095/);
     expect(audit(claimed).entries[1]?.seals).toHaveLength(0);
     // With no header kept, there is nothing to check it against.
-    expect(audit(sealed(header.merkleRoot)).entries[1]?.faults.join(' ')).toMatch(/whose header is not kept/);
+    expect(audit(sealed(header.merkleRoot)).entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/whose header is not kept/);
   });
 
   it('believes a seal that holds: a header made to carry the entry, at a difficulty a test can mine', () => {
@@ -371,13 +371,13 @@ describe('the ledger', () => {
     made.set(root, 36);
     ledger.blocks['7'] = hex(made);
     // The real header's nonce no longer fits the new root: the work is gone.
-    expect(audit(ledger).entries[1]?.faults.join(' ')).toMatch(/does not meet its own target/);
+    expect(audit(ledger).entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/does not meet its own target/);
     // Given an easy target and a nonce that meets it, the header is "proven", and still refused for too little work.
     made.set([0xff, 0xff, 0x7f, 0x20], 72);
     for (let nonce = 0; nonce < 64 && !readHeader(made).proven; nonce++) made[76] = nonce;
     ledger.blocks['7'] = hex(made);
     const found = audit(ledger);
-    expect(found.entries[1]?.faults.join(' ')).toMatch(/too little work/);
+    expect(found.entries[1]?.faults.map((fault) => fault.says).join(' ')).toMatch(/too little work/);
     expect(found.entries[1]?.seals).toHaveLength(0);
   });
 
@@ -658,7 +658,7 @@ describe('the ledger as it is kept', () => {
   const found = audit(theLedger);
 
   it('holds: every number, link, proof and block', () => {
-    expect(found.entries.flatMap((checked) => checked.faults.map((fault) => `entry ${checked.entry.n}: ${fault}`))).toEqual([]);
+    expect(found.entries.flatMap((checked) => checked.faults.map((fault) => `entry ${checked.entry.n}: ${fault.says}`))).toEqual([]);
     expect(found.sound).toBe(true);
     expect(theLedger.entries.length).toBeGreaterThanOrEqual(2);
   });

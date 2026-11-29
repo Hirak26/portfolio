@@ -60,7 +60,7 @@ try {
           ? `waiting on ${checked.waiting.map((route) => nameOf(route.attestation.uri)).join(', ')}${checked.coveredBy ? `; covered by entry ${checked.coveredBy}` : ''}`
           : 'NOT SENT';
       console.log(`${entry.n}. ${entry.when}  ${entry.what}\n     ${entry.kind === 'file' ? 'SHA-256' : 'root   '} ${entry.mark}\n     number  ${entry.id}\n     ${state}`);
-      for (const fault of checked.faults) console.log(`     FAULT: ${fault}`);
+      for (const fault of checked.faults) console.log(`     FAULT: ${fault.says}`);
     }
     console.log(found.sound ? 'The ledger holds.' : `The ledger does NOT hold: ${found.faults} fault(s).`);
     return found;

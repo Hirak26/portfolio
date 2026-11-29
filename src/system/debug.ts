@@ -22,9 +22,11 @@
 //                (at the Weirwood: kafka | rust | silent | role | mend | post | skills open with a question already asked,
 //                trial opens the raven's trial, and type, used with ?later, types a question into the box and sends it)
 //                (at Braavos: bytes | steps open an entry's proof with that part unfolded, and &rung=<n> picks the entry;
+//                backdate | renumber show the ledger with its first entry rewritten, one step or two;
 //                forge | rust | line open the forging bench, with a forgery made or without; coin | clipped open the mint
-//                with a coin struck; and, each used with ?later: wallet signs with a stand-in wallet, ask asks the calendars,
-//                explorers asks the block explorers, and copy hands the file at &file=<address> to the file box)
+//                with a coin struck; and, each used with ?later: wallet signs with a stand-in wallet, present saves a coin and
+//                hands it back to be tested, ask asks the calendars, explorers asks the block explorers, and copy hands the
+//                file at &file=<address> to the file box)
 //   ?ask=…       with the Weirwood open: any question, already asked
 //   ?file=…      with Braavos open and ?trouble=copy: the address of a file to check against the ledger
 //   ?later       with ?hold: the realm does not say when the page is ready; the working system that is open will

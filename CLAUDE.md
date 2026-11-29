@@ -210,7 +210,8 @@ floor is 80% for this reason.
 - Stills of Braavos: `?at=braavos&t=40&open`, with `&rung=<n>` to choose an entry and
   `&trouble=bytes|steps` to unfold part of its proof; `forge|rust|line` for the forging bench;
   `coin|clipped` for the mint. With `&later`: `wallet` signs through a stand-in wallet that
-  speaks the real protocol, `ask` and `explorers` press the buttons that ask the calendars and
+  speaks the real protocol, `present` writes a coin out as "Keep the coin" does and hands it
+  back through the file box, `ask` and `explorers` press the buttons that ask the calendars and
   the block explorers (these need the network), and `copy&file=/Hirak_Modi_Resume_SWE.docx`
   hands that file to the real file box (the dev server serves it; the built site does not
   have it).

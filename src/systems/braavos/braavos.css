@@ -232,7 +232,7 @@
   background: repeating-linear-gradient(180deg, var(--brass-500) 0 3px, transparent 3px 6px);
 }
 
-.ib-entries button {
+.ib-entries > li > button {
   display: grid;
   gap: 0.2rem;
   width: 100%;
@@ -284,12 +284,34 @@
   color: var(--bad);
 }
 
-.ib-entries .ib-next {
-  padding: 0 0 0 0.2rem;
-  font-size: 0.86rem;
-  font-style: italic;
-  line-height: 1.3;
-  color: var(--vellum-300);
+.ib-entries .ib-rewrite {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+  padding: 0.55rem 0.75rem 0.6rem;
+  border: 1px dashed rgb(224 122 90 / 0.5);
+  border-radius: 3px;
+  background: rgb(224 122 90 / 0.06);
+}
+
+.ib-entries .ib-rewrite::before {
+  content: none;
+}
+
+.ib-rewrite h3 {
+  margin: 0;
+  color: var(--bad);
+}
+
+.ib-rewrite p {
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.ib-rewrite button {
+  width: auto;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.9rem;
 }
 
 .ib-proof {

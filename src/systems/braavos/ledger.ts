@@ -95,13 +95,19 @@ export interface Seal {
   route: Route;
 }
 
+/** Something found wrong with an entry, and which of the checks found it. */
+export interface Fault {
+  about: 'number' | 'link' | 'record' | 'proof';
+  says: string;
+}
+
 export interface Checked {
   entry: Entry;
   bytes: Bytes;
   /** The bytes before the fingerprint. */
   before: Bytes;
   /** Everything found wrong with it. Empty when every check passed. */
-  faults: string[];
+  faults: Fault[];
   stamp?: Stamp;
   /** Its seals in Bitcoin, earliest block first. */
   seals: Seal[];
@@ -144,21 +150,21 @@ export function audit(ledger: Ledger): Audit {
   const entries: Checked[] = [];
   let before = NOTHING_BEFORE;
   ledger.entries.forEach((entry, at) => {
-    const faults: string[] = [];
+    const faults: Fault[] = [];
     let bytes: { before: Bytes; bytes: Bytes } = { before: new Uint8Array(0), bytes: new Uint8Array(0) };
     try {
       bytes = bytesOf(entry);
-      if (hex(sha256(bytes.bytes)) !== entry.id) faults.push('Its bytes do not hash to its number: it has been changed since it was written.');
+      if (hex(sha256(bytes.bytes)) !== entry.id) faults.push({ about: 'number', says: 'Its bytes do not hash to its number: it has been changed since it was written.' });
     } catch {
-      faults.push('It is not written as an entry should be.');
+      faults.push({ about: 'number', says: 'It is not written as an entry should be.' });
     }
-    if (entry.n !== at + 1) faults.push(`It says it is entry ${entry.n}, and stands at ${at + 1}.`);
-    if (entry.prev !== before) faults.push(at === 0 ? 'The first entry names an entry before it.' : 'It does not name the entry before it.');
+    if (entry.n !== at + 1) faults.push({ about: 'link', says: `It says it is entry ${entry.n}, and stands at ${at + 1}.` });
+    if (entry.prev !== before) faults.push({ about: 'link', says: at === 0 ? 'The first entry names an entry before it.' : 'It does not name the entry before it.' });
     before = entry.id;
 
     if (entry.kind === 'record') {
-      if (!entry.leaves) faults.push('The passages it sealed are not listed.');
-      else if (rootOfLeaves(entry.leaves) !== entry.mark) faults.push('The passages listed do not fold up to the root it sealed.');
+      if (!entry.leaves) faults.push({ about: 'record', says: 'The passages it sealed are not listed.' });
+      else if (rootOfLeaves(entry.leaves) !== entry.mark) faults.push({ about: 'record', says: 'The passages listed do not fold up to the root it sealed.' });
     }
 
     const checked: Checked = { entry, bytes: bytes.bytes, before: bytes.before, faults, seals: [], waiting: [] };
@@ -171,11 +177,11 @@ export function audit(ledger: Ledger): Audit {
           if (route.attestation.kind !== 'bitcoin') continue;
           const weighed = weigh(route, ledger.blocks[String(route.attestation.height)]);
           if (weighed.seal) checked.seals.push(weighed.seal);
-          else faults.push(weighed.fault);
+          else faults.push({ about: 'proof', says: weighed.fault });
         }
         checked.seals.sort((a, b) => a.height - b.height);
       } catch (error) {
-        faults.push(`Its proof cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+        faults.push({ about: 'proof', says: `Its proof cannot be read: ${error instanceof Error ? error.message : String(error)}` });
       }
     }
     entries.push(checked);
