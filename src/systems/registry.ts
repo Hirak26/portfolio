@@ -20,6 +20,12 @@ export interface System {
 }
 
 export const systems: Partial<Record<PlaceId, System>> = {
+  'kings-landing': {
+    name: 'The White Book',
+    plain: 'Three writers on one page, kept consistent by a CRDT',
+    invitation: 'Open the White Book',
+    load: () => import('./whitebook/Whitebook'),
+  },
   riverlands: {
     name: 'The Raven Network',
     plain: 'A partitioned message stream you can break',

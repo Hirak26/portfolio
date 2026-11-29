@@ -16,6 +16,8 @@
 //                (at the Riverlands: burn | war | snow; at the Water Gardens: storm | trip | dark | rags,
 //                or step, which stops the controller on its next change, or text, which shows the program as written)
 //                (at the Crossroads: war | reavers | winter | gale)
+//                (at King's Landing: write | away | hard | plain | ghosts, or type, which types at a desk; use it with ?later)
+//   ?later       with ?hold: the realm does not say when the page is ready; the working system that is open will
 //   ?rung=12     with the waterworks open: show its ladder from rung 12
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead
@@ -46,4 +48,5 @@ export const debug = {
   open: params.has('open'),
   trouble: params.get('trouble') ?? undefined,
   rung: params.has('rung') ? Number(params.get('rung')) : undefined,
+  later: params.has('later'),
 } as const;

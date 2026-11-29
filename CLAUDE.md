@@ -128,8 +128,18 @@ floor is 80% for this reason.
 - Stills: `?at=<place>&t=40&open` opens a place's system; the Watch also takes
   `&trouble=storm|forced-off|replay`, the raven network `&trouble=burn|war|snow`, and the
   waterworks `&trouble=storm|trip|dark|rags|step|text` with `&rung=<n>` to show its ladder from
-  that rung (the ladder is long and a still cannot scroll), and the Kingsroad planner
-  `&trouble=war|reavers|winter|gale`.
+  that rung (the ladder is long and a still cannot scroll), the Kingsroad planner
+  `&trouble=war|reavers|winter|gale`, and the White Book `&trouble=write|away|hard|plain|ghosts`.
+- Nothing can be clicked or typed in a still. A system that takes typing should rehearse it
+  through the real text box, as the White Book does: `&trouble=type&later` strikes keys at a
+  desk while the others write, and photographs the page afterwards (`?later` leaves it to the
+  open system, not the realm, to say when the page is ready, with `releaseShutter()`).
+- The White Book's pages are text boxes with clear letters over a layer that draws the same
+  letters in their writers' inks, so the two layers must set their lines identically: change
+  the font, padding or wrapping of `.wb-ink` and `.wb-page textarea` together or not at all.
+  Its model steps only inside the frame loop, and the screen is redrawn with `flushSync`
+  before the frame ends, so that a keystroke is never read against a page the model has
+  already moved past. Keep both.
 - The waterworks' ladder program is text in `waterworks/program.ts`, compiled when the module
   loads: a mistake in it (an unknown tag, a rung with no output) throws at import, and
   `waterworks.test.ts` holds the station's behaviour under each trouble. Change the program

@@ -22,7 +22,8 @@ export const realm: Place[] = [
     plain: 'Software engineering',
     holds: 'Backend services and APIs from CloudFinity and DataVizz, and the collaboration platform.',
     runs:
-      'The White Book: one ledger that every visitor on the site writes in at the same moment, kept consistent by a CRDT.',
+      'The White Book: one page that three scribes write on at the same moment, each on a copy of their own, kept consistent by a CRDT. ' +
+      'Write on it yourself, send a scribe riding off with his copy, lose pages on the road, and watch the copies come to agree.',
     quote: {
       text: 'A Lannister always pays his debts.',
       source: 'Saying of House Lannister',

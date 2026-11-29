@@ -143,7 +143,7 @@ export function Realm(props: {
               plate.style.visibility = visible > 0.01 ? 'visible' : 'hidden';
             }
             // For stills: once a held moment has been drawn a few times over, it is ready to photograph.
-            if (debug.freezeAt !== undefined && ++frames === 8) releaseShutter();
+            if (debug.freezeAt !== undefined && ++frames === 8 && !debug.later) releaseShutter();
           },
         });
         if (cancelled) {
