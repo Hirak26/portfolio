@@ -104,6 +104,11 @@ floor is 80% for this reason.
   0.015 units) and fade as they approach a pixel in size. Do not enlarge them to make them
   visible from afar; that is the brick look again.
 - Keep draw calls down: anything that does not move on its own is merged with its neighbours.
+- The raven (`parts/ravenModel.ts`) is feathers laid on surfaces with `feather(...)`, not solids:
+  change its shape by changing the slices its skins are drawn over, and the feathers follow. It
+  has a material of its own, `materials.plumage` (metal coloured per vertex, two-sided). Stills:
+  `review/world.html?view=6.0,0.5,5.42,6.7,0.42,5.1&t=40` looks at it on its post from the
+  front; `&t=2.27` with `view=4.44,2.25,3.66,4.42,0.9,3.62` catches it in flight from above.
 - The hall (`parts/hall.ts`) is a painted backdrop: unlit, with its light baked per vertex.
   Add to it by adding faces to `buildHallShell`, not by adding lit meshes around the table.
 - Lines on the map (rivers, roads) are drawn in the terrain shader from `inkLines` fields, not

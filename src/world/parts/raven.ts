@@ -1,7 +1,8 @@
 // The guide, in the flesh (or rather in clockwork): a raven of blued steel
 // with a brass beak, three ember eyes and a winding key between its shoulders.
 // It waits on the table's rim, flies ahead of the camera to whichever place
-// is being visited, and perches beside it while the story is told.
+// is being visited, and perches beside it while the story is told. How it is
+// made is in ravenModel.ts; this is how it behaves.
 //
 // Like everything else it is posed from the clock. A flight is a record of
 // where it left from, where it is bound and when; the pose at any moment
@@ -10,12 +11,12 @@
 import * as THREE from 'three/webgpu';
 import type { PlaceId } from '../../content/types';
 import { INTRO } from '../choreography';
-import { SURFACE, block, drum, fuse, made, paint, slab } from '../kit/geometry';
 import type { Materials } from '../kit/materials';
 import { BOUNDS, SITES, WALL, type Site } from '../map/geography';
 import { PLAIN } from '../map/heightfield';
 import { easeInOutSine, lerp, smoothstep, span } from '../math/ease';
 import type { Part } from './part';
+import { JOINTS, buildRaven } from './ravenModel';
 import { RIM_TOP, RIM_WIDTH } from './table';
 import { HEIGHT as WALL_HEIGHT } from './wall';
 
@@ -30,10 +31,12 @@ export interface Raven extends Part {
   speak(speaking: boolean, time: number): void;
   /** True while it is on the wing (and for a moment after it lands): its shadow is moving. */
   aloft(time: number): boolean;
+  /** True in the moments a perched raven turns its head or flicks its tail: its shadow should be redrawn. */
+  stirring(time: number): boolean;
 }
 
-/** Beak to tail, in table units. A toy among toys: about half the height of a keep. */
-const SIZE = 0.38;
+/** Table units to one of the model's own (it is about 1.3 long, beak to tail): a toy among toys, half the height of a keep. */
+const SIZE = 0.37;
 /** Wingbeats a second. */
 const BEAT = 3.3;
 /**
@@ -138,131 +141,50 @@ function openingLegs(): Leg[] {
   return legs;
 }
 
-// ---- The model, drawn one unit long and facing +z ---------------------------
+// ---- How it holds itself ----------------------------------------------------
 
-const STEEL = 0x1d2330;
-const STEEL_LIGHT = 0x303950;
-const BRASS = 0xb08a3c;
-const EMBER = 0xff5a26;
+/** How often, in seconds, a perched raven finds something new to look at; and how long the turn of its head takes. */
+const GLANCE = 2.3;
+const SNAP = 0.17;
 
-function bodyGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const lump = (radius: number, sx: number, sy: number, sz: number, x: number, y: number, z: number, colour: number, tilt = 0) => {
-    const g = new THREE.IcosahedronGeometry(radius, 1);
-    g.scale(sx, sy, sz);
-    if (tilt) g.rotateX(tilt);
-    g.translate(x, y, z);
-    parts.push(paint(g, colour));
-  };
-  // Breast and back, the neck's ruff, the head.
-  lump(1, 0.17, 0.165, 0.33, 0, 0.29, -0.02, STEEL, -0.16);
-  lump(1, 0.125, 0.12, 0.15, 0, 0.36, 0.2, STEEL_LIGHT, -0.5);
-  lump(1, 0.105, 0.1, 0.125, 0, 0.43, 0.31, STEEL);
-
-  // The beak: heavy, slightly hooked, brass.
-  const beak = new THREE.ConeGeometry(0.048, 0.22, 6);
-  beak.rotateX(Math.PI / 2 + 0.12);
-  beak.translate(0, 0.415, 0.5);
-  parts.push(paint(beak, BRASS));
-
-  // Three eyes: one either side, and the third above and between them.
-  for (const [x, y, z] of [
-    [-0.082, 0.455, 0.37],
-    [0.082, 0.455, 0.37],
-    [0, 0.525, 0.36],
-  ] as const) {
-    const eye = new THREE.OctahedronGeometry(0.024, 1);
-    eye.translate(x, y, z);
-    parts.push(made(paint(eye, EMBER), SURFACE.lit));
-  }
-
-  // Tail: three long feathers, fanned.
-  for (const turn of [-0.3, 0, 0.3]) {
-    const feather = new THREE.BoxGeometry(0.075, 0.014, 0.36);
-    feather.translate(0, 0, -0.18);
-    feather.rotateX(0.2);
-    feather.rotateY(turn);
-    feather.translate(0, 0.27, -0.27);
-    parts.push(paint(feather, turn === 0 ? STEEL_LIGHT : STEEL));
-  }
-
-  // Legs and feet, brass.
-  for (const x of [-0.06, 0.06]) {
-    parts.push(drum(x, 0.0, 0.013, 0.17, BRASS, { sides: 5 }));
-    parts.push(block(x, 0.035, 0.03, 0.012, 0.11, BRASS));
-  }
-
-  // The winding key between its shoulders: this raven is clockwork, like the realm.
-  parts.push(drum(0, -0.04, 0.012, 0.11, BRASS, { base: 0.43, sides: 5 }));
-  const bow = new THREE.TorusGeometry(0.045, 0.012, 5, 12);
-  bow.translate(0, 0.585, -0.04);
-  parts.push(paint(bow, BRASS));
-  // A collar where the neck meets the breast.
-  const collar = new THREE.TorusGeometry(0.112, 0.014, 5, 14);
-  collar.rotateX(-0.55);
-  collar.translate(0, 0.35, 0.15);
-  parts.push(paint(collar, BRASS));
-  return fuse(parts);
-}
-
-/** One wing, hinged at the origin and reaching toward `side` (+1 right, −1 left). */
-function wingGeometry(side: 1 | -1): THREE.BufferGeometry {
-  // The planform in (x, z): a leading edge sweeping back to the tip, then
-  // five primaries along the trailing edge, each a notch deeper than the last.
-  const outline: [number, number][] = [
-    [0, 0.15],
-    [0.42, 0.2],
-    [0.78, 0.13],
-    [0.98, -0.02],
-    [0.9, -0.12],
-    [0.83, -0.05],
-    [0.74, -0.2],
-    [0.66, -0.1],
-    [0.55, -0.25],
-    [0.47, -0.13],
-    [0.33, -0.27],
-    [0.25, -0.15],
-    [0.08, -0.24],
-    [0, -0.17],
-  ];
-  const shape = new THREE.Shape();
-  outline.forEach(([x, z], i) => (i === 0 ? shape.moveTo(x * side, z) : shape.lineTo(x * side, z)));
-  shape.closePath();
-  const feathers = paint(slab(shape, 0.01, 0.02), STEEL);
-  // A lighter band of coverts along the leading edge, laid on top.
-  const coverts = new THREE.Shape();
-  [
-    [0, 0.15],
-    [0.42, 0.2],
-    [0.78, 0.13],
-    [0.74, 0.04],
-    [0.4, 0.07],
-    [0, 0.03],
-  ].forEach(([x, z], i) => (i === 0 ? coverts.moveTo((x as number) * side, z as number) : coverts.lineTo((x as number) * side, z as number)));
-  coverts.closePath();
-  return fuse([feathers, paint(slab(coverts, 0.022, 0.012), STEEL_LIGHT)]);
-}
+/** A number between 0 and 1 that is always the same for the same count: what the raven "decides" at each glance. */
+const whim = (count: number, salt: number) => {
+  const x = Math.sin(count * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 export function createRaven(materials: Materials): Raven {
+  const model = buildRaven();
   const raven = new THREE.Group();
   raven.name = 'raven';
   raven.scale.setScalar(SIZE);
 
-  // Everything that pitches and nods together.
+  const hang = (geometry: THREE.BufferGeometry, on: THREE.Object3D, at: THREE.Vector3) => {
+    const mesh = new THREE.Mesh(geometry, materials.plumage);
+    mesh.position.copy(at);
+    mesh.castShadow = true;
+    on.add(mesh);
+    return mesh;
+  };
+  const fromHip = (joint: THREE.Vector3, side = 1) => new THREE.Vector3(joint.x * side, joint.y, joint.z).sub(JOINTS.hip);
+
+  // The legs stand where they are put. Everything else pitches and bows about the hips.
+  const legs = hang(model.legs, raven, JOINTS.hip);
   const frame = new THREE.Group();
+  frame.position.copy(JOINTS.hip);
   raven.add(frame);
-  const body = new THREE.Mesh(bodyGeometry(), materials.painted);
-  body.castShadow = true;
-  frame.add(body);
-  const wings = ([1, -1] as const).map((side) => {
-    const wing = new THREE.Mesh(wingGeometry(side), materials.painted);
-    wing.position.set(side * 0.13, 0.37, 0.06);
-    wing.castShadow = true;
-    frame.add(wing);
-    return { wing, side };
+  hang(model.body, frame, new THREE.Vector3());
+  const head = hang(model.head, frame, fromHip(JOINTS.neck));
+  head.rotation.order = 'YXZ';
+  const tail = hang(model.tail, frame, fromHip(JOINTS.rump));
+  const key = hang(model.key, frame, fromHip(JOINTS.key));
+  const wings = model.wings.map(({ side, folded, arm, hand }) => {
+    const shoulder = hang(arm, frame, fromHip(JOINTS.shoulder, side));
+    const wrist = hang(hand, shoulder, new THREE.Vector3(JOINTS.wrist.x * side, JOINTS.wrist.y, JOINTS.wrist.z).multiplyScalar(JOINTS.span));
+    return { side, furled: hang(folded, frame, fromHip(JOINTS.bend, side)), shoulder, wrist };
   });
 
-  let legs = openingLegs();
+  let legsFlown = openingLegs();
   // When the guide last began or stopped speaking.
   let voice = { speaking: false, since: -100 };
 
@@ -275,9 +197,9 @@ export function createRaven(materials: Materials): Raven {
   /** Where the raven is and how it holds itself at a moment. */
   const whereAt = (time: number) => {
     let leg: Leg | null = null;
-    for (const candidate of legs) if (candidate.depart <= time) leg = candidate;
+    for (const candidate of legsFlown) if (candidate.depart <= time) leg = candidate;
     if (!leg) {
-      const first = legs[0]?.from ?? post();
+      const first = legsFlown[0]?.from ?? post();
       state.at.copy(first.at);
       state.heading = first.facing;
       state.open = 0;
@@ -309,23 +231,34 @@ export function createRaven(materials: Materials): Raven {
     state.perched = 0;
   };
 
+  /** Which way a perched raven's head is turned at a moment: it looks at one thing, then snaps to the next. */
+  const glance = (time: number, salt: number, reach: number) => {
+    const count = Math.floor(time / GLANCE);
+    const aim = (at: number) => (whim(at, salt) - 0.5) * 2 * reach;
+    return lerp(aim(count - 1), aim(count), smoothstep(0, SNAP, time - count * GLANCE));
+  };
+
   return {
     object: raven,
     aloft(time) {
-      return legs.some((leg) => time >= leg.depart && time < leg.arrive + 0.15);
+      return legsFlown.some((leg) => time >= leg.depart && time < leg.arrive + 0.15);
+    },
+    stirring(time) {
+      const since = time - Math.floor(time / GLANCE) * GLANCE;
+      return since < SNAP + 0.05;
     },
     fly(to, time, over = FLIGHT) {
       whereAt(time);
       const from: Spot = { at: state.at.clone(), facing: state.heading };
       const target = spotFor(to);
       // Nothing to do if it is already there, or already on its way there.
-      const last = legs[legs.length - 1];
+      const last = legsFlown[legsFlown.length - 1];
       if (last && last.depart <= time && last.to.at.distanceToSquared(target.at) < 1e-6) return;
       if (!last && from.at.distanceToSquared(target.at) < 1e-6) return;
       // Whatever was planned from here on is abandoned.
-      legs = legs.filter((leg) => leg.depart <= time);
+      legsFlown = legsFlown.filter((leg) => leg.depart <= time);
       const dwell = state.perched ? 0.12 : 0;
-      legs.push(plan(from, target, time + dwell, time + Math.max(0.4, over), state.open));
+      legsFlown.push(plan(from, target, time + dwell, time + Math.max(0.4, over), state.open));
     },
     speak(speaking, time) {
       if (speaking !== voice.speaking) voice = { speaking, since: time };
@@ -333,28 +266,64 @@ export function createRaven(materials: Materials): Raven {
     pose(time) {
       whereAt(time);
       raven.position.copy(state.at);
-
-      // Perched, it is never quite still: it shifts its weight and looks about.
-      const idle = state.perched;
+      const open = state.open;
+      // How settled it is: wholly so on its perch, not at all on the wing, and
+      // passing smoothly between the two as its wings open and close.
+      const idle = 1 - open;
       const telling = voice.speaking ? span(time, voice.since, 0.35) : 1 - span(time, voice.since, 0.5);
-      raven.rotation.y = state.heading + idle * (Math.sin(time * 0.53 + 1.1) * 0.16 + Math.sin(time * 1.31) * 0.05);
-      // While the guide speaks it dips and lifts its head with the words.
-      const nod = (Math.sin(time * 6.1) * 0.5 + Math.sin(time * 3.7 + 0.8) * 0.5) * 0.085 * telling * idle;
-      frame.rotation.x = state.pitch + nod - 0.2 * idle;
-      frame.position.y = idle * Math.abs(Math.sin(time * 1.9)) * 0.012;
 
-      const beat = Math.sin(time * Math.PI * 2 * BEAT);
-      for (const { wing, side } of wings) {
-        const open = state.open;
-        // Open: beating about the shoulder. Folded: swept back along the body and drooped.
-        wing.rotation.z = side * lerp(-0.62, 0.14 + 0.72 * beat, open);
-        wing.rotation.y = side * lerp(1.42, 0.06 * beat, open);
-        wing.scale.x = lerp(0.56, 1, open);
+      // Perched, it stands proud, shifts its weight, and breathes.
+      raven.rotation.y = state.heading + idle * Math.sin(time * 0.41 + 1.1) * 0.07;
+      const stance = -0.33 * idle;
+      frame.rotation.x = state.pitch + stance + idle * Math.sin(time * 1.7) * 0.012;
+      frame.position.y = JOINTS.hip.y + idle * Math.sin(time * 1.7 + 0.6) * 0.004;
+
+      // The head. Perched, it looks about in quick turns, as a bird does, and
+      // now and then cocks it to one side; while the guide speaks it attends,
+      // and dips and lifts with the words. Flying, it looks where it is going.
+      const count = Math.floor(time / GLANCE);
+      const cocked = whim(count, 5) > 0.62 ? (whim(count, 6) > 0.5 ? 1 : -1) : 0;
+      const cockedBefore = whim(count - 1, 5) > 0.62 ? (whim(count - 1, 6) > 0.5 ? 1 : -1) : 0;
+      const roll = lerp(cockedBefore, cocked, smoothstep(0, SNAP, time - count * GLANCE)) * 0.3;
+      const nod = (Math.sin(time * 6.1) * 0.5 + Math.sin(time * 3.7 + 0.8) * 0.5) * 0.11 * telling;
+      head.rotation.y = idle * glance(time, 1, lerp(0.75, 0.3, telling));
+      head.rotation.x = idle * (0.24 + glance(time, 2, 0.14) + nod) - state.pitch * 0.5;
+      head.rotation.z = idle * roll * (1 - telling * 0.6);
+
+      // The tail hangs level behind a perched bird, flicks when it shifts, and spreads to fly.
+      const flick = Math.max(0, Math.sin(time * 0.83 + 2)) ** 12 * Math.sin(time * 21) * 0.09;
+      tail.rotation.x = idle * (0.2 + flick) + open * 0.06;
+      tail.scale.x = lerp(0.72, 1.5, open);
+
+      // The legs trail behind in the air.
+      legs.rotation.x = open * 1.25;
+
+      // The key turns as clockwork does, a tooth at a time: slowly at rest, briskly while it speaks or flies.
+      const pace = lerp(0.6, 3.2, Math.max(telling, open));
+      const teeth = time * pace;
+      key.rotation.set(-0.34, (Math.floor(teeth) + smoothstep(0, 0.35, teeth - Math.floor(teeth))) * (Math.PI / 4), 0);
+
+      const phase = time * Math.PI * 2 * BEAT;
+      const beat = Math.sin(phase);
+      const unfurled = smoothstep(0.02, 0.45, open);
+      for (const { side, furled, shoulder, wrist } of wings) {
+        // Folded: the furled wing lies along the flank. As it opens, that
+        // draws in to its bend and the spread wing unfolds out of it.
+        furled.visible = unfurled < 0.98;
+        furled.scale.setScalar(Math.max(0.02, 1 - unfurled));
+        shoulder.visible = open > 0.02;
+        // Spread: beating about the shoulder, the hand following a little behind the arm and
+        // sweeping back on the upstroke, as a wing does.
+        shoulder.rotation.z = side * lerp(-0.5, 0.12 + 0.66 * beat, open);
+        shoulder.rotation.y = side * lerp(1.3, 0.05 * beat, open);
+        shoulder.scale.x = lerp(0.3, 1, open);
+        wrist.rotation.z = side * open * 0.42 * Math.sin(phase - 1.0);
+        wrist.rotation.y = side * (lerp(0.9, 0, open) + open * 0.2 * Math.max(0, -Math.cos(phase)));
       }
     },
     dispose() {
-      body.geometry.dispose();
-      for (const { wing } of wings) wing.geometry.dispose();
+      for (const geometry of [model.body, model.head, model.tail, model.legs, model.key]) geometry.dispose();
+      for (const wing of model.wings) for (const geometry of [wing.folded, wing.arm, wing.hand]) geometry.dispose();
     },
   };
 }

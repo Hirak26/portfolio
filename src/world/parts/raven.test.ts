@@ -10,7 +10,7 @@ import { createRaven } from './raven';
 import { HEIGHT as WALL_HEIGHT } from './wall';
 
 // The raven only needs a material to hang its geometry on; no GPU is involved in posing it.
-const materials = { painted: new THREE.MeshBasicMaterial() } as unknown as Materials;
+const materials = { plumage: new THREE.MeshBasicMaterial() } as unknown as Materials;
 const places = realm.map((place) => place.id);
 
 /** Where the raven is at a moment. */

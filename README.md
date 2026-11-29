@@ -122,10 +122,15 @@ silence. Either way the same words appear as captions.
   turn, speaks as the picture arrives, waits a breath, and moves on; it can be paused, skipped
   ahead, left and taken up again, and any place the visitor chooses for themselves is narrated
   the same way.
-- **The raven** (`src/world/parts/raven.ts`). The guide has a body: a clockwork raven with a
-  brass beak, three ember eyes and a winding key. It flies ahead of the camera to each place
-  (over the Wall, never through it), perches on the place's collar and nods while it speaks.
-  Its flight is a pure function of the clock like everything else.
+- **The raven** (`src/world/parts/raven.ts`, modelled in `ravenModel.ts`). The guide has a
+  body: a clockwork raven of blued steel with a brass beak, three ember eyes and a winding
+  key. Its body, head and beak are skins drawn over cross-sections, and over them lie some six
+  hundred separate feathers, each a ridged plate laid on the surface under it and lapping the
+  one behind. The wings exist twice: furled along the flank, and spread as an arm and a hand
+  that bend at the wrist as it beats them. It flies ahead of the camera to each place (over
+  the Wall, never through it), perches on the place's collar, looks about in quick turns as a
+  bird does, and attends and nods while the guide speaks; its key turns a tooth at a time. All
+  of it is a pure function of the clock like everything else.
 
 Harness pages for working on it: `review/world.html` (the bare world, with `?t=`, `?at=`,
 `?tier=`, `?view=`, `?bench`, `?still`, `?probe`, `?without=`) and `review/gpu.html` (what the

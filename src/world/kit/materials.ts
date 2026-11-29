@@ -25,6 +25,12 @@ export interface Materials {
   /** Noise for any shader that needs it. */
   noise: ShaderNoise;
   /**
+   * Blued steel and brass, coloured vertex by vertex: the raven's feathers, beak and key.
+   * Metal throughout, seen from both sides (a feather is a single sheet), and
+   * anything marked `SURFACE.lit` on it glows.
+   */
+  plumage: THREE.MeshStandardNodeMaterial;
+  /**
    * Let a material reflect the hall, at a given strength. The reflection map
    * lights a surface evenly from every side, with no shadows, so only what
    * should gleam is given much of it: metal and water in full, paint and wood
@@ -70,17 +76,26 @@ export function createMaterials(hall: THREE.Texture | null): Materials {
   const painted = reflects(new THREE.MeshStandardNodeMaterial({ roughness: 0.82, metalness: 0 }), 0.1);
   paintedModel(painted, noise);
 
+  const plumage = reflects(new THREE.MeshStandardNodeMaterial({ vertexColors: true, metalness: hall ? 0.9 : 0.5, side: THREE.DoubleSide }), 1.1);
+  plumage.roughnessNode = brushed(0.43, 0.06, 23);
+  const glows = max(float(0), float(1).sub(attribute('look', 'vec2').x.sub(4).abs()));
+  plumage.emissiveNode = attribute('color', 'vec3')
+    .mul(glows)
+    .mul(sin(time.mul(5.1)).mul(0.1).add(1))
+    .mul(4.5);
+
   return {
     brass,
     bronze,
     oak,
     painted,
+    plumage,
     noise,
     reflects,
     dispose() {
       grain.dispose();
       noise.dispose();
-      for (const material of [brass, bronze, oak, painted]) material.dispose();
+      for (const material of [brass, bronze, oak, painted, plumage]) material.dispose();
     },
   };
 }

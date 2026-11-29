@@ -261,7 +261,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     // the place in front of the camera, which makes them several times sharper.
     const distance = rig.camera.position.distanceTo(rig.target);
     const close = distance < 13;
-    lighting.frame(close ? rig.target : TABLE_CENTRE, close ? Math.max(2.4, distance * 0.52) : 15, time < ALL_STILL || saluting || raven.aloft(time) || frames < 3);
+    lighting.frame(close ? rig.target : TABLE_CENTRE, close ? Math.max(2.4, distance * 0.52) : 15, time < ALL_STILL || saluting || raven.aloft(time) || raven.stirring(time) || frames < 3);
   };
 
   // Compile every shader before the clock starts, so the opening is not
