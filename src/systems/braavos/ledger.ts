@@ -141,7 +141,7 @@ export function weigh(route: Route, written: string | undefined): { seal: Seal; 
   }
   if (!same(header.merkleRoot, route.message)) return { fault: `Its proof does not arrive at the Merkle root of block ${height}.` };
   if (!header.proven) return { fault: `The header kept for block ${height} does not meet its own target.` };
-  if (header.work < LEAST_WORK) return { fault: `The header kept for block ${height} shows too little work to be a Bitcoin block.` };
+  if (header.work < LEAST_WORK) return { fault: `The header kept for block ${height} shows too little work: less than any Bitcoin block has since 2020, and this ledger was begun in 2026.` };
   return { seal: { height, header, route } };
 }
 

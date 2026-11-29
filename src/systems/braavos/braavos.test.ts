@@ -5,7 +5,7 @@ import { base64, big, hex, join, same, unbase64, unhex, utf8 } from './bytes';
 import { addressOfSecret, hashMessage, signerOf, signMessage, withCapitals } from './ethereum';
 import { keccak256, sha3 } from './keccak';
 import { theRecord } from '../weirwood/theRecord';
-import { append, audit, bytesOf, findFile, idOf, lastRecord, leafBytes, leavesOf, NOTHING_BEFORE, proofFileFor, proofOf, rootOfLeaves, type Ledger } from './ledger';
+import { append, audit, bytesOf, findFile, idOf, lastRecord, leafBytes, leavesOf, NOTHING_BEFORE, proofFileFor, proofOf, rootOfLeaves, weigh, type Ledger } from './ledger';
 import { theLedger } from './theLedger';
 import { climb, leadsTo, leafOf, pairOf, pathOf, rootOf } from './merkle';
 import { curve, G, onCurve, pointBytes, publicKeyOf, readSignature, recover, sign, signatureBytes, validSecret, verify } from './secp256k1';
@@ -117,6 +117,11 @@ const GDP =
 /** A proof a calendar has only promised to complete. (incomplete.txt.ots) */
 const PROMISED =
   'AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIBcT2FqjlMQ0Z2TjP12mGTX9MzcLKi0ebEK+DVksJevnwEOdUv5OAan66poDve9ARS/QI8BC1c+iFDP2eY9HwQ/u2/CUOCPEEV8+lxPAIb7GsjU5OsOcAg9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw==';
+/** What that calendar answers today when asked after its promise: the rest of the proof, ending in block 428,648 of September 2016. */
+const KEPT =
+  'CPEgZWO7QyqCmsjWxU0akzDSJAZkytgzjdBeY+7BKhimjVAI8CC6g92+K9Z3K0WEtG6u0jYGtxLddAqJ6Z6SdXH3f2SqIQjxIBk8gecORHK1KBH+eDfOEpOx01QrJE8n9EGCr4KH/J9OCPEgxsV2lvzTm02ZJHeInQTmiCgp9f5VYwSigdziWLeKHwcI8a4BAQAAAAG1ksoDjqqcG2mKBJsJvo7olytdDsopwZlGAnupJIrLAwAAAABIRzBEAiAPmS1dvsbtsUP3bBTkU44KUNZrrifGg89CkeR1KH7GrwIgELrpRDOQqtvS4ri591e+6ibT9cNF9+a02Bs9OQ7dOBgB/f///wIusUIAAAAAACMhAziySQ6qlJU4Qjc3zYNEmDXRBh3KiPT/rKcYG8rGfSCVrAAAAAAAAAAAImog8ARnigYACAjxIJd6w52Ju4uHnUosOPykigQMgmN5NnB/xFLJ2xOQtRXICAjwIHQmiyPmFJl9GMfAY9jYLX4dtXtfxDRsxHrCxG1UFo1xCAjxIFYMRbhU+FB8i/rPJmL+8mnCCKfl31wxRcvOQX7KzFleCAjxIA26hyG5zUrHwvzH4Vuiy58pBr/Fd8ISdHzTUtYbXX/bCAjxIIEQegENUn0Yuqh0vJnBmjp6Jd/hEKTImFvzD2w+d7rtCAjwIMo83NcJNJiz8YCzipdzIH5S/KmSwtsdZg/fobMpUAw5CAjwIMpsZGTdAs7WTJyCJGzPxibKp42eYkzBEBPjtLvAnpiRCAjwIBx64P6sAY+hm9hFmkrpcbPmyBaoclQxfgqfDslCW6dhCAjxIJAmOnPkFal13AdwZ3LbtiAO8NCiMAYhjmXUpdgRIGcwCAjxIHlTAWOw2RIklDhii9eRrJQC+nB+sxTGI3sO+QJxYlyECAgABYiWDXPXGQED6JQa';
+/** The header of block 428,648, as two public explorers give it. */
+const BLOCK_2016 = '000000208d4d8ed1a5fd3babdbc78d738384042b0ead38c1439b4f000000000000000000da18fe135a3bac24ea548961c6638c29d97f6258166bc9583c2e9fc8e9dd8c071baccf5708fb0418d71bd783';
 /** The project's first example, from 2015: "Hello World!\n" in block 358,391. It takes a RIPEMD-160 step, which no proof made today does. (hello-world.txt.ots) */
 const HELLO =
   'AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIA7ogTlDRJuRnTABeBNguhMITZngK8fQ71Uo3gWtqs0AD8cgBAQAAAAHkgvnTLsw7ple2nYmAEIV7VEV6kEl5gv9W+XxOxY5vmAEAAABrSDBFAiEAslOt0dHPkIRDOKR1oE/xP8nnvSQrB3Yt6gf1YIst42cCIACyaMqcM0KzdpzdBiiRMXzc74eqwxC2hV6dk4mOu+jsASECDY5NEH0rM5sAUO/dS0oJJFqgVgSPElOWN06moqsHCcb/////AmUz5gUAAAAAGXapFAvwV9QPu6Z0SGJRX1tVojEN5XcviKyghgEAAAAAABl2qRTwBoisAAAAAAgI8SCph/cWxTORPDFMeONdNYhMrJQ/pCysSdKyxp9AA/hfiAgI8SDexVs0h+Hj9yKkm1WneDIVhieF9KOss5KEYBn3HcZKnQgI8SCyyhj0heCAR44CXas9RktBbA4ey2Ypya786MghTQQkMggI8CARsOkGYRlv9LCBPD7aFBurXpFgSDe996DJ3zfbDjoRmAgI8CDDS8GkoQk//RSMAWseZkdCkU6Tnvq+TT01ZRWRSybZ4ggI8CDD5ufDjGn2ryTCvjTrrEglft5h7AohuVNeREMne+MGRggI8SAHmL+GBuAAJOXV1UvwyWD2Kd+52taRV0VbbyZSwOjegQgI8CA/mtptYLqiRABrsKrVFEitL6+51LZIegmZz/JrkfD1NggI8SDHAwGelZqN0/rvdIm7MoukhVdHWOcJHwFGTrZYcsl1yAgI8CDL/v/1E/+EuRXj/tb515lnZjD4Nk6ipsdVf62UpbXXiAgI8SAL4jcJhZkTur1EYLvd+O0hPnyHc6Sx+s4w+Kz98JO3BQgIAAWIlg1z1xkBA/fvFQ==';
@@ -202,6 +207,28 @@ describe('the timestamp proof reader', () => {
     expect(routesOf(promised).map((route) => route.attestation)).toEqual([{ kind: 'bitcoin', height: 900000 }]);
     // And it survives being written and read again.
     expect(routesOf(readStamp(writeStamp(promised), message))).toHaveLength(1);
+  });
+
+  it('joins a calendar’s real answer onto its real promise, and arrives at the block', () => {
+    const stamp = readProofFile(unbase64(PROMISED));
+    const [promise] = routesOf(stamp) as [ReturnType<typeof routesOf>[number]];
+    expect(graft(stamp, readStamp(unbase64(KEPT), promise.message))).toBe(true);
+    const routes = routesOf(stamp);
+    expect(routes.map((route) => route.attestation)).toEqual([{ kind: 'bitcoin', height: 428648 }]);
+    const [route] = routes as [(typeof routes)[number]];
+    const header = readHeader(unhex(BLOCK_2016));
+    expect(hex(route.message)).toBe(hex(header.merkleRoot));
+    expect(header.proven).toBe(true);
+    expect(new Date(header.time * 1000).toISOString().slice(0, 10)).toBe('2016-09-07');
+    // The proof, made whole, still reads back from the file it began with.
+    expect(routesOf(readProofFile(writeProofFile(stamp)))[0]?.attestation).toEqual({ kind: 'bitcoin', height: 428648 });
+    // It is a true block, and still not one this ledger would take: the network did less work in 2016 than the
+    // least a header must show here, and nothing in a ledger begun in 2026 can be in a block that old.
+    expect(weigh(route, BLOCK_2016).fault).toMatch(/too little work/);
+    // Begun from another promise's message, the calendar's answer does not join at all.
+    const other = readProofFile(unbase64(PROMISED));
+    expect(() => graft(other, readStamp(unbase64(KEPT), sha256(utf8('some other commitment'))))).not.toThrow();
+    expect(routesOf(other)[0]?.attestation.kind).toBe('pending');
   });
 
   it('joins two calendars’ proofs of one message', () => {
