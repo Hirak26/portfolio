@@ -43,6 +43,11 @@
   scrollbar-color: var(--brass-700) transparent;
 }
 
+/* Nothing in the column gives up its height to the rest: the column scrolls instead. */
+.watch-side > * {
+  flex: none;
+}
+
 .watch-verdict {
   padding: 0.75rem 0.9rem 0.8rem;
   border: 1px solid rgb(184 146 90 / 0.35);

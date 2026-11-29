@@ -20,6 +20,12 @@ export interface System {
 }
 
 export const systems: Partial<Record<PlaceId, System>> = {
+  riverlands: {
+    name: 'The Raven Network',
+    plain: 'A partitioned message stream you can break',
+    invitation: 'Fly the ravens',
+    load: () => import('./ravens/RavenNetwork'),
+  },
   'the-wall': {
     name: 'The Watch',
     plain: 'Live intrusion detection on a simulated pump station',

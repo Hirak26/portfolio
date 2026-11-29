@@ -13,6 +13,7 @@
 //   ?haste=8     in silence, run the narration eight times faster, to walk a whole tour quickly
 //   ?open        with ?at=<place>: open that place's working system
 //   ?trouble=…   storm | forced-off | replay: open the Watch with that already let in, a while ago
+//                (at the Riverlands: burn | war | snow)
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead
 

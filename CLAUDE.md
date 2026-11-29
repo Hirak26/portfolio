@@ -121,7 +121,10 @@ floor is 80% for this reason.
   real, and how it relates to the résumé; never present a demo as his research or production
   code.
 - Stills: `?at=<place>&t=40&open` opens a place's system; the Watch also takes
-  `&trouble=storm|forced-off|replay`.
+  `&trouble=storm|forced-off|replay` and the raven network `&trouble=burn|war|snow`.
+- If a screenshot shows old code, the dev server's file watcher has stalled (it did once, on a
+  folder created while it was running): compare `curl localhost:5173/src/<file>` with the file,
+  and restart the server if they differ.
 
 ## The guide
 
