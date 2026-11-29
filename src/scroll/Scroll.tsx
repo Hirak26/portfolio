@@ -5,6 +5,7 @@ import type { PlaceId, Quote } from '../content';
 import portrait from '../assets/portrait.webp';
 import { Diagnostics } from '../system/Diagnostics';
 import { Emblem } from './Emblem';
+import { Margins } from './Margins';
 
 const places = new Map(realm.map((place) => [place.id, place]));
 
@@ -71,6 +72,7 @@ export function Scroll() {
       <a className="skip" href="#chronicle">
         Skip to experience
       </a>
+      <Margins />
       <main className="scroll">
         <header className="masthead">
           <Emblem className="emblem" />

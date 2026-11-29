@@ -12,6 +12,7 @@ html[data-mode='realm'] body {
 /* While the realm is showing, the scroll is put away (it is still in the
    page for anything that reads the HTML rather than looking at it). */
 html[data-mode='realm'] .scroll,
+html[data-mode='realm'] .margin,
 html[data-mode='realm'] .skip,
 html[data-mode='realm'] .enter-realm {
   display: none;
