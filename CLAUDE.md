@@ -47,7 +47,11 @@ about 15 seconds; run them one at a time, since several at once time out on this
   `http://localhost:5173/review/phone.html?w=390&h=5200` (the site inside a 390px iframe) with
   `--width=500`.
 - To check the prerendered page and hydration, shoot the production build
-  (`npm run build && npm run preview`, port 4173). A clean run prints no console lines.
+  (`npm run build && npm run preview`, port 4173). A clean run prints no console lines. Do
+  this after any change to the scroll: an SVG `<title>` given its text in pieces once broke
+  hydration on the live site for several releases (React error 418), and nothing but this
+  check and `scroll.test.ts` would have shown it. For React's full account of a mismatch,
+  build with `NODE_ENV=development npx vite build --mode development` (both builds) first.
 - Anything on the GPU needs `--hold`: the page is photographed when it says it is ready, in real
   time. Add `?hold=<any-id>` to the URL, and `?t=<seconds>` to pose the realm at one moment:
   `node scripts/shot.mjs "http://localhost:5173/?t=9&hold=a1" --name=app --hold`. Without
@@ -129,11 +133,13 @@ floor is 80% for this reason.
   `&trouble=storm|forced-off|replay`, the raven network `&trouble=burn|war|snow`, and the
   waterworks `&trouble=storm|trip|dark|rags|step|text` with `&rung=<n>` to show its ladder from
   that rung (the ladder is long and a still cannot scroll), the Kingsroad planner
-  `&trouble=war|reavers|winter|gale`, and the White Book `&trouble=write|away|hard|plain|ghosts`.
+  `&trouble=war|reavers|winter|gale`, the White Book `&trouble=write|away|hard|plain|ghosts`, and
+  Dragonstone `&trouble=viper|bronn|hound` (a trial already fought) or `flames|leak|lore`.
 - Nothing can be clicked or typed in a still. A system that takes typing should rehearse it
   through the real text box, as the White Book does: `&trouble=type&later` strikes keys at a
   desk while the others write, and photographs the page afterwards (`?later` leaves it to the
   open system, not the realm, to say when the page is ready, with `releaseShutter()`).
+  Dragonstone's `&trouble=fight&later` presses a champion's button and lets the fight run.
 - The White Book's pages are text boxes with clear letters over a layer that draws the same
   letters in their writers' inks, so the two layers must set their lines identically: change
   the font, padding or wrapping of `.wb-ink` and `.wb-page textarea` together or not at all.
@@ -144,6 +150,21 @@ floor is 80% for this reason.
   loads: a mistake in it (an unknown tag, a rung with no output) throws at import, and
   `waterworks.test.ts` holds the station's behaviour under each trouble. Change the program
   and the tests together.
+- Dragonstone's champions (`dragonstone/trial/champions/*.champion.js`) are plain JavaScript,
+  shown to the visitor exactly as they are run, and three of the six are wrong on purpose.
+  Do not tidy, type or "fix" them: `trial.test.ts` holds which requirements each one fails
+  and the very words of the failures. A check must be able to fail only for its own
+  requirement's reason (the unsorted-list check uses no intervals that merely touch).
+- The flames' model is `dragonstone/flames/weights.json`, written by
+  `node tools/flames/train.mjs` and never by hand. It needs the LIAR dataset unpacked into
+  `tools/flames/data/` (git ignores it: the dataset allows research use only, so neither it
+  nor any statement from it goes into the repository or onto the page; the sample rumours
+  are written for the page). After retraining, the numbers on the screen change by
+  themselves; `flames.test.ts` holds them to a range, and the README quotes them.
+- Hirak's public Fake-News-Detector repository reports 100% on every measure because it fell
+  back to forty made-up sentences repeated across its training and test sets. Never quote
+  those scores, on the site or in the guide's or the Weirwood's words. The honest figure is
+  the one measured here on real statements.
 - If a screenshot shows old code, the dev server's file watcher has stalled (it did once, on a
   folder created while it was running): compare `curl localhost:5173/src/<file>` with the file,
   and restart the server if they differ.

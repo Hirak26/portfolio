@@ -25,3 +25,6 @@ photo/
 *.log
 .DS_Store
 tools/voice/.cache/
+
+# The dataset the flames are taught on (see tools/flames/train.mjs): research use only, not ours to republish
+tools/flames/data/

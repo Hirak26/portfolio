@@ -51,8 +51,8 @@ export const realm: Place[] = [
     holds:
       'AI evaluation at Mercor, the prediction systems from CloudFinity, the fake-news detector, and the LLM toolkit.',
     runs:
-      'Trial by combat: two AI champions answer the same engineering task. You name the winner, then see how a rubric scores them. ' +
-      'And the red priestess’s flames: tell them a rumour, and a model running in your browser judges it true or false and shows which words decided it.',
+      'Trial by combat: two answers to the same coding task, written in the manner of AI assistants. You name the better, then a test harness runs both in your browser and a rubric rules. ' +
+      'And the red priestess’s flames: tell them a rumour, and a model running in your browser says how likely it is to be true, shows which words decided it, and how often it is wrong.',
     quote: {
       text: 'Dracarys.',
       source: 'Daenerys Targaryen',
