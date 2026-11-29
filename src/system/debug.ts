@@ -13,7 +13,9 @@
 //   ?haste=8     in silence, run the narration eight times faster, to walk a whole tour quickly
 //   ?open        with ?at=<place>: open that place's working system
 //   ?trouble=…   storm | forced-off | replay: open the Watch with that already let in, a while ago
-//                (at the Riverlands: burn | war | snow)
+//                (at the Riverlands: burn | war | snow; at the Water Gardens: storm | trip | dark | rags,
+//                or step, which stops the controller on its next change, or text, which shows the program as written)
+//   ?rung=12     with the waterworks open: show its ladder from rung 12
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead
 
@@ -42,4 +44,5 @@ export const debug = {
   trace: params.has('trace') ? params.get('trace') || 'farewell' : undefined,
   open: params.has('open'),
   trouble: params.get('trouble') ?? undefined,
+  rung: params.has('rung') ? Number(params.get('rung')) : undefined,
 } as const;

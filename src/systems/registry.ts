@@ -26,6 +26,12 @@ export const systems: Partial<Record<PlaceId, System>> = {
     invitation: 'Fly the ravens',
     load: () => import('./ravens/RavenNetwork'),
   },
+  'water-gardens': {
+    name: 'The Waterworks',
+    plain: 'A pump station run by ladder logic you can step through',
+    invitation: 'Open the sluices',
+    load: () => import('./waterworks/Waterworks'),
+  },
   'the-wall': {
     name: 'The Watch',
     plain: 'Live intrusion detection on a simulated pump station',

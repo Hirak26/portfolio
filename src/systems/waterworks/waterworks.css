@@ -1,0 +1,536 @@
+/* The waterworks: the ladder program on the left, the operator's panel on the right. */
+
+.ww {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem);
+  gap: 1.1rem;
+  height: 100%;
+  padding: 0.9rem 1.2rem 1rem;
+}
+
+.ww button {
+  border: 1px solid rgb(184 146 90 / 0.4);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.6);
+  color: var(--vellum-100);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.ww button:hover:not(:disabled) {
+  border-color: var(--brass-300);
+  background: rgb(74 53 34 / 0.6);
+}
+
+.ww button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The program. */
+
+.ww-program {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ww-bar,
+.ww-routines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.ww-run,
+.ww-pace {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.ww-bar button,
+.ww-routines button,
+.ww-orders button,
+.ww-pump button {
+  padding: 0.4rem 0.7rem 0.34rem;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ww-pace button {
+  padding-inline: 0.5rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.ww-bar button[aria-pressed='true'],
+.ww-routines button[aria-pressed='true'],
+.ww-pump button[aria-pressed='true'] {
+  border-color: var(--brass-300);
+  background: var(--brass-500);
+  color: var(--ink);
+}
+
+.ww-scan {
+  margin: 0 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--vellum-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.ww-routines {
+  margin-top: 0.5rem;
+  gap: 0.3rem;
+}
+
+.ww-routines button {
+  padding: 0.28rem 0.6rem 0.24rem;
+  font-size: 0.56rem;
+  border-color: rgb(184 146 90 / 0.25);
+  color: var(--vellum-300);
+}
+
+.ww-routines .ww-as {
+  margin-left: auto;
+}
+
+.ww-stepped {
+  margin: 0.45rem 0 0;
+  min-height: 1.5em;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1.5;
+  color: var(--frost);
+}
+
+.ww-ladder {
+  flex: 1;
+  min-height: 12rem;
+  margin-top: 0.2rem;
+  padding: 0 0.6rem 0.6rem 0;
+  overflow: auto;
+  border-top: 1px solid rgb(184 146 90 / 0.22);
+  border-bottom: 1px solid rgb(184 146 90 / 0.22);
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-700) transparent;
+}
+
+.ww-ladder:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 2px;
+}
+
+.ww-ladder h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0.55rem 0 0.4rem;
+  background: linear-gradient(180deg, rgb(20 15 10) 78%, rgb(20 15 10 / 0));
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.ww-ladder h3 span {
+  margin-left: 0.7rem;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+.ww-ladder ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ww-rung {
+  margin: 0 0 0.7rem;
+  padding: 0.3rem 0 0.2rem 0.6rem;
+  border-left: 2px solid transparent;
+  scroll-margin-top: 2.6rem;
+}
+
+.ww-rung[data-fresh] {
+  border-left-color: var(--frost);
+  background: rgb(156 205 227 / 0.06);
+}
+
+.ww-rung-head {
+  margin: 0 0 0.15rem;
+  max-width: 40rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--vellum-300);
+}
+
+.ww-rung-head b {
+  margin-right: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--brass-300);
+}
+
+.ww-rung svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+}
+
+.ww-rung line,
+.ww-rung path {
+  fill: none;
+  stroke-linecap: square;
+}
+
+.ww-dead,
+.ww-rail {
+  stroke: rgb(125 95 51 / 0.8);
+  stroke-width: 1.5;
+}
+
+.ww-live {
+  stroke: var(--frost);
+  stroke-width: 2.4;
+}
+
+.ww-mark {
+  stroke: var(--vellum-300);
+  stroke-width: 1.7;
+}
+
+.ww-ins[data-on] .ww-mark {
+  stroke: var(--frost);
+  stroke-width: 2.2;
+}
+
+.ww-glow {
+  fill: rgb(156 205 227 / 0.3);
+}
+
+.ww-box {
+  fill: rgb(18 13 9 / 0.85);
+  stroke: var(--brass-500);
+  stroke-width: 1.2;
+}
+
+.ww-ins[data-on] .ww-box {
+  stroke: var(--frost);
+  stroke-width: 1.8;
+}
+
+.ww-progress {
+  fill: var(--frost);
+}
+
+.ww-rung text {
+  font-family: var(--font-mono);
+  text-anchor: middle;
+}
+
+.ww-tag {
+  font-size: 10.5px;
+  fill: var(--vellum-100);
+}
+
+.ww-ins[data-on] .ww-tag {
+  fill: var(--vellum-50);
+}
+
+.ww-value {
+  font-size: 10px;
+  fill: var(--vellum-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.ww-letter {
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--vellum-100);
+}
+
+.ww-source {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.6;
+  color: var(--vellum-100);
+  white-space: pre-wrap;
+}
+
+.ww-honest {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.55;
+  color: rgb(199 178 135 / 0.8);
+}
+
+/* The operator's side. */
+
+.ww-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-700) transparent;
+}
+
+.ww-side > * {
+  flex: none;
+}
+
+.ww-alarms {
+  padding: 0.6rem 0.9rem 0.65rem;
+  border: 1px solid rgb(184 146 90 / 0.35);
+  border-left: 3px solid var(--brass-500);
+  background: rgb(18 13 9 / 0.6);
+}
+
+.ww-alarms p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--vellum-100);
+}
+
+.ww-alarms b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vellum-50);
+}
+
+.ww-alarms[data-state='active'] {
+  border-left-color: var(--ember);
+}
+
+.ww-alarms[data-state='new'],
+.ww-alarms[data-state='spilling'] {
+  border-color: rgb(224 103 44 / 0.55);
+  border-left-color: var(--ember);
+  background: rgb(94 16 16 / 0.3);
+}
+
+.ww-alarms[data-state='new'] b {
+  animation: ww-blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes ww-blink {
+  from {
+    color: var(--ember);
+  }
+}
+
+.ww-mimic {
+  display: block;
+  width: 100%;
+  height: 11.8rem;
+  border: 1px solid rgb(184 146 90 / 0.22);
+  background: rgb(11 8 6 / 0.55);
+}
+
+.ww-readout {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.6;
+  color: var(--vellum-100);
+  font-variant-numeric: tabular-nums;
+}
+
+.ww-readout strong {
+  display: block;
+  font-weight: 600;
+  color: var(--ember);
+}
+
+.ww-pump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.ww-pump p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.4;
+  color: var(--vellum-300);
+}
+
+.ww-pump b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vellum-50);
+}
+
+.ww-pump[data-fault] p {
+  color: var(--ember);
+}
+
+.ww-pump div {
+  display: flex;
+  flex: none;
+}
+
+.ww-pump button {
+  padding-inline: 0.5rem;
+  font-size: 0.56rem;
+}
+
+.ww-pump button + button {
+  border-left: 0;
+}
+
+.ww-orders {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.ww-orders button {
+  flex: 1;
+}
+
+.ww h3 q {
+  margin-left: 0.6rem;
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+.ww-troubles h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.ww-troubles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.ww-troubles h3 {
+  grid-column: 1 / -1;
+}
+
+.ww-troubles button {
+  display: block;
+  padding: 0.42rem 0.65rem 0.44rem;
+  text-align: left;
+}
+
+.ww-troubles button[aria-pressed='true'] {
+  border-color: var(--ember);
+  background: rgb(94 16 16 / 0.35);
+}
+
+.ww-troubles button b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vellum-50);
+}
+
+.ww-troubles button span {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: var(--vellum-300);
+}
+
+.ww-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.7;
+  color: var(--vellum-300);
+}
+
+.ww-log time {
+  margin-right: 0.6rem;
+  color: rgb(199 178 135 / 0.6);
+}
+
+.ww-log li[data-alarm] {
+  color: var(--ember);
+}
+
+@media (max-width: 58rem) {
+  .ww {
+    grid-template-columns: 1fr;
+    height: auto;
+    padding: 0.7rem 0.8rem 1rem;
+  }
+
+  /* On a phone the station comes first, and the program below it in a window of its own. */
+  .ww-side {
+    order: -1;
+    overflow: visible;
+  }
+
+  .ww-ladder {
+    flex: none;
+    height: 30rem;
+  }
+
+  .ww-rung svg {
+    min-width: 31rem;
+  }
+
+  .ww-scan {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-alarms[data-state='new'] b {
+    animation: none;
+    color: var(--ember);
+  }
+}
