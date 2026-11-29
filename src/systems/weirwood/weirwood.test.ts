@@ -146,7 +146,7 @@ describe('the record', () => {
   it('says what runs at a place only where something does', () => {
     const at = (id: string) => record.passages.find((passage) => passage.id === id)?.text ?? '';
     expect(at('place:the-wall')).toContain('Running there: The Watch');
-    expect(at('place:braavos')).not.toContain('Running there');
+    expect(at('place:citadel')).not.toContain('Running there');
   });
 });
 
@@ -320,6 +320,18 @@ describe('the raven', () => {
       const answer = raven.answer(question);
       for (const line of answer.lines) expect(line.text, question).not.toMatch(/100\s?%|1\.0\b|perfect/i);
     }
+  });
+
+  it('does not let a thing only this site’s own places name pass for his experience', () => {
+    // Braavos anchors a ledger "in the Bitcoin blockchain". That is the site's doing, and no line of his résumé.
+    for (const question of ['Does he know blockchain?', 'Has he done any Web3 work?', 'Does he have Bitcoin experience?']) {
+      const answer = raven.answer(question);
+      expect(answer.lines[0]?.text, question).toMatch(/^Of his work and skills, the record does not name .+\. It is named only where the record tells of this site:$/);
+      expect(answer.sources.map((source) => source.passage.id), question).toEqual(['place:braavos']);
+    }
+    // Asked about the site itself, he simply tells of it; and a thing his work does name is not hedged.
+    expect(raven.answer('Is there a blockchain demo on this site?').lines[0]?.text).not.toMatch(/does not name/);
+    expect(raven.answer('Has he worked with Kafka?').lines[0]?.text).toMatch(/^The record names Kafka/);
   });
 
   it('answers a long question quickly', () => {

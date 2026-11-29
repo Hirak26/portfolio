@@ -32,6 +32,7 @@ npm run build        # typecheck + bundle + prerender
 npm run typecheck
 npm test
 npm run narrate      # re-render the guide's voice (after any change to src/content/narration.ts)
+npm run seal -- record   # seal the record again in the Iron Bank's ledger (after any change to src/content)
 node scripts/shot.mjs http://localhost:5173/ --name=home   # screenshot via Windows Chrome → .shots/
 ```
 
@@ -184,6 +185,35 @@ floor is 80% for this reason.
 - Stills of the Weirwood: `?at=weirwood&t=40&open` with `&trouble=kafka|rust|silent|role|mend|post|skills`
   (a question already asked), `&trouble=trial` (its trial), `&ask=<any question>`, or
   `&trouble=type&later`, which types a question into the box and sends it.
+- The Iron Bank's ledger (`braavos/ledger.json`) is written only by `npm run seal`
+  (`tools/braavos/seal.mjs`), and is **only ever added to**: once an entry has been published,
+  never edit, reorder or remove it, even to fix a typo in its description. Its whole claim is
+  that it cannot be quietly rewritten, visitors may hold coins that name its entries, and the
+  hashes are in Bitcoin for good. A mistake is mended by a new entry.
+- The ledger seals the Weirwood's record (`weirwood/theRecord.ts`: the passages' ids and
+  texts). Any change to `src/content`, or to a system's name or plain line in the registry,
+  changes that record, and `braavos.test.ts` fails until it is sealed again:
+  `npm run seal -- record`, then `npm run seal -- upgrade` some hours later (Bitcoin takes
+  that long; until then the page shows the entry as on its way, which is true). Sealing sends
+  one 32-byte hash to the public OpenTimestamps calendars and nothing else. Seal each version
+  of the résumé Hirak sends out with `npm run seal -- file <path> "What it is"`; the file
+  itself never goes into the repository.
+- Braavos's cryptography is written here from the specifications, and that is the point of
+  the place: do not swap in a library. The tests hold it against Node's OpenSSL, against a
+  proof the OpenTimestamps project publishes (a US Commerce Department release in block
+  912,095) and against that block's real header. `secp256k1.ts` is not constant-time and
+  must never hold a key that guards anything. Nothing read from a proof, a calendar, an
+  explorer or a visitor's coin is trusted or shown as HTML: addresses to fetch come only from
+  the lists in `calendar.ts`.
+- Web3 is not on Hirak's résumé. Braavos says so on its screen, and the raven answers "Does
+  he know blockchain?" with "Of his work and skills, the record does not name…". Keep both.
+- Stills of Braavos: `?at=braavos&t=40&open`, with `&rung=<n>` to choose an entry and
+  `&trouble=bytes|steps` to unfold part of its proof; `forge|rust|line` for the forging bench;
+  `coin|clipped` for the mint. With `&later`: `wallet` signs through a stand-in wallet that
+  speaks the real protocol, `ask` and `explorers` press the buttons that ask the calendars and
+  the block explorers (these need the network), and `copy&file=/Hirak_Modi_Resume_SWE.docx`
+  hands that file to the real file box (the dev server serves it; the built site does not
+  have it).
 - A system may be handed `go(place)` (see `SystemProps`) to leave the workshop and fly to
   another place; the Weirwood uses it for "Fly to the Riverlands" beside an answer.
 - If a screenshot shows old code, the dev server's file watcher has stalled (it did once, on a
@@ -196,8 +226,7 @@ floor is 80% for this reason.
   `npm run narrate` (lines are cached, so only changed lines are re-rendered) and commit the new
   `public/voice/*.mp3` and `src/content/narration.timing.json`. A test fails while they are stale.
 - Narration follows the content rules: résumé facts only. Places whose demo is not built yet
-  say so ("This vault is not open yet"); update the passage when the demo arrives (Braavos
-  is the one still waiting).
+  say so; update the passage when the demo arrives (none is waiting now).
 - `cd tools/voice && npm run listen` transcribes the rendered audio with Whisper and prints it
   beside the script. It is the only check on pronunciation available from here. The voice is
   British and drops its r's ("Dorne" is heard as "dawn"), which the recogniser reports and is

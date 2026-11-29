@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "shot": "node scripts/shot.mjs",
-    "narrate": "node tools/voice/narrate.mjs"
+    "narrate": "node tools/voice/narrate.mjs",
+    "seal": "node tools/braavos/seal.mjs"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.0",

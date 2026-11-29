@@ -40,6 +40,12 @@ export const systems: Partial<Record<PlaceId, System>> = {
     invitation: 'Call for a trial',
     load: () => import('./dragonstone/Dragonstone'),
   },
+  braavos: {
+    name: 'The Iron Bank’s Ledger',
+    plain: 'A ledger anchored in Bitcoin: check its proofs, or try to forge it',
+    invitation: 'Open the ledger',
+    load: () => import('./braavos/Braavos'),
+  },
   crossroads: {
     name: 'The Kingsroad Planner',
     plain: 'A routing engine that weighs distance against danger',

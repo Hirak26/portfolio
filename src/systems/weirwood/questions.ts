@@ -122,6 +122,10 @@ export const TAUGHT: Question[] = [
   taught('What is the White Book?', { wants: ['place:kings-landing'] }),
   taught('Where can I see his SCADA work?', { wants: ['place:water-gardens'] }),
   taught('What is this site built with?', { wants: ['place:street-of-steel'] }),
+  // (Web3 is on this site and not on his résumé. He must point to the place, and not let it pass for experience.)
+  taught('Does he know blockchain?', { wants: ['place:braavos'] }),
+  taught('What is the Iron Bank’s ledger?', { wants: ['place:braavos'] }),
+  taught('Does he know Solidity?', { silent: true, lacks: ['Solidity'] }),
   taught('Who are you?', { manner: ['greeting'] }),
   taught('hello', { manner: ['greeting'] }),
   taught('Are you an AI?', { manner: ['greeting'] }),

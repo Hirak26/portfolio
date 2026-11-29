@@ -1,0 +1,882 @@
+/* Braavos: the Iron Bank. Cold iron and lamplight; what is proven is green, what is forged is rust. */
+
+.ib {
+  --iron: #a9b1bc;
+  --steel: #5f6975;
+  --good: #86c08c;
+  --bad: #e07a5a;
+  --wait: #e0b05a;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ib button {
+  border: 1px solid rgb(184 146 90 / 0.4);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.6);
+  color: var(--vellum-100);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.ib button:hover:not(:disabled) {
+  border-color: var(--brass-300);
+  background: rgb(74 53 34 / 0.6);
+}
+
+.ib button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ib button[aria-pressed='true'],
+.ib button[aria-selected='true'] {
+  border-color: var(--brass-300);
+  background: var(--brass-500);
+  color: var(--ink);
+}
+
+.ib button.ib-link {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--brass-500);
+  border-radius: 0;
+  background: none;
+  color: var(--brass-300);
+}
+
+.ib button.ib-link:hover:not(:disabled) {
+  background: none;
+  color: var(--vellum-50);
+}
+
+.ib h3,
+.ib h4 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.ib p {
+  margin: 0;
+}
+
+.ib code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+}
+
+.ib-hash {
+  padding: 0.05em 0.3em;
+  border-radius: 2px;
+  background: rgb(95 105 117 / 0.22);
+  color: var(--iron);
+  white-space: nowrap;
+}
+
+/* The three leaves. */
+
+.ib-leaves {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem 0;
+}
+
+.ib-leaves button {
+  padding: 0.4rem 0.8rem 0.36rem;
+  text-align: left;
+}
+
+.ib-leaves b,
+.ib-leaves i {
+  display: block;
+}
+
+.ib-leaves b {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ib-leaves i {
+  margin-top: 0.12rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+
+.ib-leaf {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 0;
+  padding: 0.7rem 1.2rem 0.6rem;
+  overflow: auto;
+}
+
+/* The door: how the ledger stands, and where to hand over a file. */
+
+.ib-door {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+}
+
+.ib-vault {
+  width: 4.6rem;
+  height: auto;
+  filter: drop-shadow(0 0.3rem 0.5rem rgb(0 0 0 / 0.6));
+}
+
+.ib-vault .ib-wheel {
+  transform-origin: 60px 60px;
+  animation: ib-turn 1.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes ib-turn {
+  from {
+    transform: rotate(-150deg);
+  }
+}
+
+.ib-verdict {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--good);
+}
+
+.ib-verdict[data-sound='false'] {
+  color: var(--bad);
+}
+
+.ib-standing p + p {
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--vellum-200);
+}
+
+.ib-drop {
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed rgb(169 177 188 / 0.5);
+  border-radius: 3px;
+  background: rgb(95 105 117 / 0.1);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.ib-drop[data-over] {
+  border-color: var(--brass-300);
+  background: rgb(184 146 90 / 0.18);
+}
+
+.ib-copy {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--wait);
+  background: rgb(224 176 90 / 0.08);
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.ib-copy[data-found='true'] {
+  border-left-color: var(--good);
+  background: rgb(134 192 140 / 0.1);
+}
+
+.ib-copy b {
+  color: var(--vellum-50);
+}
+
+/* The book: its entries, and the proof of the one chosen. */
+
+.ib-book {
+  display: grid;
+  grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ib-entries {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-entries li + li::before {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 0.8rem;
+  margin-left: 1.4rem;
+  background: repeating-linear-gradient(180deg, var(--brass-500) 0 3px, transparent 3px 6px);
+}
+
+.ib-entries button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem 0.5rem;
+  text-align: left;
+}
+
+.ib-entries b {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ib-no {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.ib-mark {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.ib-entries button[aria-pressed='true'] .ib-hash {
+  background: rgb(11 8 6 / 0.18);
+  color: var(--ink);
+}
+
+.ib-state {
+  justify-self: start;
+  padding: 0.12rem 0.45rem 0.08rem;
+  border-radius: 2px;
+  background: rgb(11 8 6 / 0.55);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  color: var(--wait);
+}
+
+.ib-state[data-state='ok'] {
+  color: var(--good);
+}
+
+.ib-state[data-state='bad'] {
+  color: var(--bad);
+}
+
+.ib-entries .ib-next {
+  padding: 0 0 0 0.2rem;
+  font-size: 0.86rem;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--vellum-300);
+}
+
+.ib-proof {
+  padding: 0.7rem 0.9rem 0.8rem;
+  border: 1px solid rgb(169 177 188 / 0.28);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(95 105 117 / 0.14), rgb(95 105 117 / 0.04));
+}
+
+.ib-proof header h3 {
+  margin: 0.1rem 0 0.5rem;
+  font-family: var(--font-text);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--vellum-50);
+}
+
+.ib-rungs {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-rungs > li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.38rem 0;
+  border-top: 1px solid rgb(169 177 188 / 0.16);
+}
+
+.ib-tick {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--steel);
+}
+
+.ib-rungs > li[data-state='ok'] .ib-tick {
+  color: var(--good);
+}
+
+.ib-rungs > li[data-state='bad'] .ib-tick {
+  color: var(--bad);
+}
+
+.ib-rungs > li[data-state='wait'] .ib-tick {
+  color: var(--wait);
+}
+
+.ib-rungs h4 {
+  margin-bottom: 0.1rem;
+}
+
+.ib-rungs > li[data-state='bad'] h4 {
+  color: var(--bad);
+}
+
+.ib-rungs p {
+  font-size: 0.97rem;
+  line-height: 1.38;
+}
+
+.ib-rungs sup {
+  font-size: 0.7em;
+}
+
+.ib details {
+  margin-top: 0.25rem;
+}
+
+.ib summary {
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: var(--brass-300);
+  cursor: pointer;
+}
+
+.ib-bytes {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+}
+
+.ib-bytes dt {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vellum-300);
+}
+
+.ib-bytes dt i {
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.ib-bytes dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  margin: 0;
+}
+
+.ib-bytes code {
+  font-size: 0.68rem;
+  color: var(--iron);
+  overflow-wrap: anywhere;
+}
+
+.ib-bytes dd span {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--vellum-200);
+}
+
+.ib-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.1rem 1rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.ib-steps li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--vellum-200);
+  counter-increment: step;
+}
+
+.ib-steps li span::before {
+  content: counter(step) '. ';
+  color: var(--steel);
+}
+
+.ib-sightings {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.ib-sightings b {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--iron);
+}
+
+.ib-sightings li[data-ok='true'] b {
+  color: var(--good);
+}
+
+.ib-sightings a {
+  color: var(--brass-300);
+}
+
+.ib-none {
+  font-style: italic;
+  color: var(--vellum-300);
+}
+
+/* The forging bench. */
+
+.ib-forge {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem;
+  min-height: 14rem;
+}
+
+.ib-lines {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ib-lines ol {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.3rem 0 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ib-heading {
+  display: block;
+  margin: 0.5rem 0 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vellum-300);
+}
+
+.ib-lines button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.15rem;
+  padding: 0.22rem 0.5rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ib-bench {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ib-bench label {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.ib-bench label i {
+  margin-left: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+.ib-bench textarea {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgb(184 146 90 / 0.45);
+  border-radius: 2px;
+  background: rgb(11 8 6 / 0.7);
+  color: var(--vellum-50);
+  font-family: var(--font-text);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.ib-bench textarea:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 1px;
+}
+
+.ib-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ib-ready button {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.ib-ruling {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--bad);
+  background: rgb(224 122 90 / 0.1);
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.ib-ruling[data-holds='true'] {
+  border-left-color: var(--good);
+  background: rgb(134 192 140 / 0.1);
+}
+
+.ib-ruling b {
+  color: var(--vellum-50);
+}
+
+.ib-climb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ib-climb th,
+.ib-climb td {
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  border-top: 1px solid rgb(169 177 188 / 0.16);
+  font-weight: 400;
+  text-align: left;
+}
+
+.ib-climb thead th {
+  border-top: 0;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vellum-300);
+}
+
+.ib-climb tr[data-same='false'] td:last-child {
+  color: var(--bad);
+}
+
+.ib-climb tr[data-same='false'] td:last-child .ib-hash {
+  background: rgb(224 122 90 / 0.18);
+  color: var(--bad);
+}
+
+.ib-climb tr[data-same='true'] td:last-child {
+  color: var(--good);
+}
+
+.ib-climb tr[data-same='true'] td:last-child .ib-hash {
+  color: var(--good);
+}
+
+/* The mint. */
+
+.ib-mint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.ib-why {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ib-why > p {
+  font-size: 1rem;
+  line-height: 1.42;
+}
+
+.ib-why h3 {
+  margin: 0.2rem 0 -0.2rem;
+}
+
+.ib-words {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgb(169 177 188 / 0.28);
+  border-radius: 2px;
+  background: rgb(11 8 6 / 0.6);
+  color: var(--iron);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ib-ways {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ib-ways button {
+  padding: 0.45rem 0.8rem 0.4rem;
+  text-align: left;
+}
+
+.ib-ways b,
+.ib-ways i {
+  display: block;
+}
+
+.ib-ways b {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ib-ways i {
+  font-size: 0.88rem;
+  opacity: 0.9;
+}
+
+.ib-nowallet,
+.ib-present,
+.ib-small {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--vellum-300);
+}
+
+.ib-said {
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--bad);
+  background: rgb(224 122 90 / 0.1);
+}
+
+.ib-struck {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+  padding: 0.9rem;
+  border: 1px solid rgb(169 177 188 / 0.28);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgb(95 105 117 / 0.14), rgb(95 105 117 / 0.04));
+}
+
+.ib-coin {
+  width: 11.5rem;
+  height: auto;
+  filter: drop-shadow(0 0.5rem 0.7rem rgb(0 0 0 / 0.7));
+  animation: ib-strike 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes ib-strike {
+  from {
+    transform: scale(1.25) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+.ib-assay {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ib-assay h3 {
+  margin: 0;
+}
+
+.ib-assay ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+
+.ib-assay li span {
+  color: var(--bad);
+}
+
+.ib-assay li[data-ok='true'] span {
+  color: var(--good);
+}
+
+.ib-coin-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ib-coin-do button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.98rem;
+}
+
+.ib-coin-do i {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.ib-blank {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  color: var(--steel);
+}
+
+.ib-blank p {
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--vellum-300);
+}
+
+.ib-honest {
+  flex: none;
+  margin: 0;
+  padding: 0.5rem 1.2rem 0.7rem;
+  border-top: 1px solid rgb(184 146 90 / 0.2);
+  font-size: 0.86rem;
+  line-height: 1.38;
+  color: var(--vellum-300);
+}
+
+@media (max-width: 52rem) {
+  /* On a narrow screen the whole place scrolls as one page, with the note at its foot, and the leaves' names stand alone. */
+  .ib {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .ib-leaf {
+    overflow: visible;
+  }
+
+  .ib-leaves {
+    gap: 0.35rem;
+    padding-inline: 0.8rem;
+  }
+
+  .ib-leaves button {
+    padding-inline: 0.55rem;
+  }
+
+  .ib-leaves i {
+    display: none;
+  }
+
+  .ib-leaf,
+  .ib-honest {
+    padding-inline: 0.8rem;
+  }
+
+  .ib-door,
+  .ib-book,
+  .ib-forge,
+  .ib-mint,
+  .ib-struck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ib-vault {
+    display: none;
+  }
+
+  .ib-forge {
+    flex: none;
+    grid-template-rows: none;
+  }
+
+  .ib-lines ol {
+    flex: none;
+    height: 12rem;
+  }
+
+  .ib-bench {
+    overflow: visible;
+  }
+
+  .ib-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ib-coin {
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ib-vault .ib-wheel,
+  .ib-coin {
+    animation: none;
+  }
+}

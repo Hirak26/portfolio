@@ -589,6 +589,10 @@ export function createRaven(archive: Archive): Raven {
         say(`The record does not use the word ${and(viaKin.map((word) => said(word.raw)))}. Of that kind, it names ${and(stoodFor)}:`);
       } else if (lost.length) {
         say(nameable.length ? `The record names ${and(nameable)}, but says nothing of ${and(lost.map(said))}.` : `The record says nothing of ${and(lost.map(said))}. The nearest it holds:`);
+      } else if (nameable.length && yesOrNo && !leans.has('site') && hits.every((hit) => hit.passage.shelf === 'site')) {
+        // Asked whether he has something that only this site's own places name (its ledger "in the Bitcoin
+        // blockchain"), a plain "the record names it" would let a demonstration pass for his experience.
+        say(`Of his work and skills, the record does not name ${and(nameable)}. It is named only where the record tells of this site:`);
       } else if (nameable.length) {
         const more = hits.length > shown.length ? `, in ${count(hits.length)} passages. The best of them:` : yesOrNo ? '.' : ':';
         say(yesOrNo ? `The record names ${and(nameable)}${more}` : `Of ${and(nameable)}, the record holds this${hits.length > shown.length ? `, the best of ${count(hits.length)} passages` : ''}:`);

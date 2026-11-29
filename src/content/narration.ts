@@ -155,7 +155,7 @@ export const narration: Passage[] = [
     id: 'braavos',
     lines: [
       { text: 'Braavos, and the Iron Bank, whose ledger no one may quietly rewrite.' },
-      { text: 'This vault is not open yet. When it is, his record will be sealed on a chain that anyone can check.' },
+      { text: 'Here his record is sealed on a chain that anyone can check. Change one word of it, and the seal breaks.' },
       { text: '“The Iron Bank will have its due.”' },
     ],
   },

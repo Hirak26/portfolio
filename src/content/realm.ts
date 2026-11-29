@@ -113,9 +113,10 @@ export const realm: Place[] = [
     id: 'braavos',
     name: 'Braavos',
     plain: 'Web3',
-    holds: 'The Iron Bank’s ledger.',
+    holds: 'The Iron Bank’s ledger: the fingerprints of his résumé and of this record, anchored in the Bitcoin blockchain.',
     runs:
-      'Sign the ledger with a wallet and receive an iron coin. His résumé’s fingerprint is recorded on-chain, so anyone can check that the copy they hold is the true one. “Valar dohaeris.”',
+      'The Iron Bank’s ledger: the fingerprint of his résumé, and of every line this site says about him, anchored in the Bitcoin blockchain. Check that the copy of the résumé you hold is the one he sealed, ' +
+      'follow any line down to the block that holds it, and try to forge one. Sign as a witness, with a wallet or without, and take an iron coin. “Valar dohaeris.”',
     quote: {
       text: 'The Iron Bank will have its due.',
       source: 'Braavosi saying',

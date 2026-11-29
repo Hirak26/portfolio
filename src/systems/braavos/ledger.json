@@ -1,0 +1,299 @@
+{
+  "entries": [
+    {
+      "n": 1,
+      "when": "2026-11-29",
+      "kind": "file",
+      "what": "Résumé of Hirak Modi, as a Word document (Hirak_Modi_Resume_SWE.docx)",
+      "mark": "60fadc101985ed5ee2970cb4bf4cb12c482c82ebc528c629e61209657e7887bb",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "id": "b77db2a9e184b2716826b2ab1fba181744016609120b81ace12814339b021996",
+      "file": {
+        "name": "Hirak_Modi_Resume_SWE.docx",
+        "bytes": 1683593
+      },
+      "proof": "//AI40Hc3LPTtuYI8BC9OiIy6wnmo0qQJe8zvI8hCPAgUX+qvDTFCRotpfjH3gu0SKLyWdeeMS9L2mAl5h339o4I8CAXBez4+eXS4RphCvcxH/vqfEv1pkx6oneWQgM0VKwVDwjwIHyVACBFiMB1jac9CN620Q6Lm/IuODU5/3LhwGyon04YCPEEawyQ+/AIyuIrDLqCDy0Ag9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZ//wCNsuvIT1JHtHCPAQgWRO8BdNxYG1KWoE+D8ULQjwIKTcaOwQCllV5MIE/RlIa80moGdsIh1ms5QT/+l3t4U+CPAg73co9HD1jpYvD9S2mmVU0sdzjEQ3WydyxImEZiJkDlII8SAH92nC/u+KKub7duoBg3tn5708QXXG80hmfpo1lRIxTQjxBGsMkPrwCGEzy4S0MkczAIPf4w0u+QyOLCtodHRwczovL2JvYi5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn8BC2vKSl2Q5TwPJzqQurtteqCPEgrYvJQCOISUdS3VNEgeVyGEMcHciG1raYJ75smDoxVgcI8CAMEzk6Fttq/kK8B8iYPjwQr44Qynly1FC3dD0hOvpC3AjxIGIcN/Lu3mBo1oZMnDrCfzyaf4jYaPJmHZNyWPSABuKWCPAgrTDAmvOWZD7H3UP7jjhiFMmpo3qvic2PZf96GTqyW1AI8QRrDJD68Ag3jjvOUVTffQCD3+MNLvkMjikoaHR0cHM6Ly9maW5uZXkuY2FsZW5kYXIuZXRlcm5pdHl3YWxsLmNvbQ=="
+    },
+    {
+      "n": 2,
+      "when": "2026-11-29",
+      "kind": "record",
+      "what": "The record this site is written from, in 67 passages",
+      "mark": "f8b09d613bc60e89a0fa71500ae1141bada5cef1ee7e0e77f2d43bcf252f300a",
+      "prev": "b77db2a9e184b2716826b2ab1fba181744016609120b81ace12814339b021996",
+      "id": "54dea290ee35943dac6224ce598d765cb31a6676f21885838be2b2a8acc23c92",
+      "leaves": [
+        {
+          "id": "about:plain",
+          "leaf": "ad55a704596ec9d380d6645a2c290d6cd5fe350f2cabf092f07c8ce6666c6084"
+        },
+        {
+          "id": "about:summary",
+          "leaf": "060ceb1792d29ef42ea8595c8eaa2e164bd240ae97d438b5a79c0ece048ba8f6"
+        },
+        {
+          "id": "contact",
+          "leaf": "9ac890017a686cc090a4efed6ba92b725b717d4545c4830edc1cad301df3468f"
+        },
+        {
+          "id": "role:software",
+          "leaf": "7cd06586083340b88ab193a4c1399e770af5901ba59b33af6b5c43d9586e98c6"
+        },
+        {
+          "id": "role:data",
+          "leaf": "e936886182ba8efb8d359d629515c59167134a9f2d58c0bf4ddb63ff09355591"
+        },
+        {
+          "id": "role:ai",
+          "leaf": "3104981b649b0e80760f15a507475aed580dd5f7a5a95f7054061ee94c3cdaaf"
+        },
+        {
+          "id": "role:controls",
+          "leaf": "a89a357dc34455cb0fb92c49985a37407484681ee3aee02d5fc7dff8374e1cb6"
+        },
+        {
+          "id": "post:mercor",
+          "leaf": "33ab93003d01f13a9986540445272d51ce1733ebbafe55b4663bf79b7bfd0f1a"
+        },
+        {
+          "id": "post:mercor:1",
+          "leaf": "ba497284a3b21c6d439d1a23be43fb637ef9cb61b71861d15ae3026f2c243787"
+        },
+        {
+          "id": "post:mercor:2",
+          "leaf": "d3dafeb20064750e37e4ff602caa2e817cb619e2f67ac3b5dc9fe442fdf0b974"
+        },
+        {
+          "id": "post:mercor:3",
+          "leaf": "5231ebd88e457ff416391b79d86da3dbea35a3431c0f776da72780c34367eb86"
+        },
+        {
+          "id": "post:gsd",
+          "leaf": "98c36ed17b079fd39067aacef1d251955c292d7cfbe8d1e75225b8f38c8d6a3d"
+        },
+        {
+          "id": "post:gsd:1",
+          "leaf": "ef9982b970af03990cb300faa7f90355d60bdc3c9b21b11d3202b34cef4e73f2"
+        },
+        {
+          "id": "post:gsd:2",
+          "leaf": "7f0e4f2fab5a9755b0e33d9246ba8a14503f97adfa4b18a11b88025e006e7ac1"
+        },
+        {
+          "id": "post:gsd:3",
+          "leaf": "78266ed7b8d715fb8bffd2f3da4ed56bb4b4f3aa39d0b0f657a3c0328d952a09"
+        },
+        {
+          "id": "post:purdue-water",
+          "leaf": "664702f35d098254aa23778fba848ffecf56aa1b7ba371efddb0efc8e885cc11"
+        },
+        {
+          "id": "post:purdue-water:1",
+          "leaf": "7f5cceccb062af0cda2c2265f5e618cb922f808410d0a29f020ffb43690ac9e1"
+        },
+        {
+          "id": "post:purdue-water:2",
+          "leaf": "373744bf2964dcdd535b87eda7e09d2d770d17de184862a67a948df20742c024"
+        },
+        {
+          "id": "post:purdue-water:3",
+          "leaf": "9a2d4d777bf151557f9e19e18c5e963dbe59bc228f5a9745ac6d05c27df663ff"
+        },
+        {
+          "id": "post:cloudfinity",
+          "leaf": "a6d1278b17510e3084d04c81c29a8767b30649a21600708a38ae7b8817dc8dd7"
+        },
+        {
+          "id": "post:cloudfinity:1",
+          "leaf": "27ed10799ca835bbce6bf53d1021455d6c22c05802b462164961fb90a9de6aaf"
+        },
+        {
+          "id": "post:cloudfinity:2",
+          "leaf": "f970723fbc7abcecfae77528c032d0061eb5fbee249b9a92d9c74a1a12bd725a"
+        },
+        {
+          "id": "post:cloudfinity:3",
+          "leaf": "adcd07625b42071dd3b4b6e9a2fe922c71f5fcd8ad180b48a9725b1b99a5902c"
+        },
+        {
+          "id": "post:datavizz",
+          "leaf": "0c39319aa016c94107a4634efee3ff74609918e43e0a2a4f7d7a96e62bea6e20"
+        },
+        {
+          "id": "post:datavizz:1",
+          "leaf": "773203cab434758fae0d8904ba789b741eea0b3e6a85ef4a9ede6f3fee811d24"
+        },
+        {
+          "id": "post:datavizz:2",
+          "leaf": "906f4c4cbfc89562f695c60948d04960cafd4e08887d3251139a1d2c3320b2a5"
+        },
+        {
+          "id": "work:collab-platform",
+          "leaf": "8ad2d92143ddcd047f74b00e53f2629343f3e819842c62766d8ba7e0b2dfd90e"
+        },
+        {
+          "id": "work:collab-platform:1",
+          "leaf": "2d3bac7a485de56b5ef2b52be916e749e1c434195103c025e1de2f81e0ba4696"
+        },
+        {
+          "id": "work:collab-platform:2",
+          "leaf": "5ed664771512163d65853f9007c359377ee86e4c77a0568e1e784e019164b726"
+        },
+        {
+          "id": "work:risk-routing",
+          "leaf": "fbadc099668661e93a3c64941ef6a12bf06888b2958cd35fcd4a554213ae4f66"
+        },
+        {
+          "id": "work:risk-routing:1",
+          "leaf": "d054ff9656eb2e80cfa83eed5feea7f706b0f7cd9d31b9a2ad8ce8b9b6f27f7b"
+        },
+        {
+          "id": "work:fake-news",
+          "leaf": "f9c40eacd8f119c50e0e7f4081a04561815219d2590cc987b7a0888dcedef918"
+        },
+        {
+          "id": "work:fake-news:1",
+          "leaf": "c1024dc68c117735ab600b1a6773f757e486e7f4f22f4c70d869a7719f3ea338"
+        },
+        {
+          "id": "work:fake-news:2",
+          "leaf": "a2d6503165ad659c5030aacde94f348e29a43c9bec1a0d727045312e0bae37b5"
+        },
+        {
+          "id": "link:languages",
+          "leaf": "67efee7d43da4970c2926e1a5566653e21de1c86992a2d4763e7e0f07f5dc931"
+        },
+        {
+          "id": "link:backend",
+          "leaf": "8a98276ec956eab867f83759eb2dfba069a4c920c4f448e1617a7d04409e0f11"
+        },
+        {
+          "id": "link:frontend",
+          "leaf": "f180205cf97dbd480bab832aaa1ef7e7e4ec6e709b86e9a2271d38ee7d1d7759"
+        },
+        {
+          "id": "link:databases",
+          "leaf": "a230e08dd83c73b90f1689bae30279b361d43ab92cdcb06dc01422e818d75c19"
+        },
+        {
+          "id": "link:concepts",
+          "leaf": "6283284d61b71db0e179f5ff2ee2be934a364ae068de23b80cc8c270b4032c42"
+        },
+        {
+          "id": "link:ai-ml",
+          "leaf": "8fe999f1782f3baf9c596174e1d30a82337b87b5a28c80eb8f5def52b6d1d43e"
+        },
+        {
+          "id": "link:cloud-devops",
+          "leaf": "e7606113ebfcc70c8268f47d76f44c91c621d32afc86038baee9e443377c1d92"
+        },
+        {
+          "id": "link:industrial-ot",
+          "leaf": "d120f2c1583b8b055999b547c40e676723e801e0e4a417b1cc94cd9782a450e1"
+        },
+        {
+          "id": "link:tools",
+          "leaf": "d48e32a4475a01de8aec919db578981a28077a5c0915db2e66d197137bd999e8"
+        },
+        {
+          "id": "link:methodologies",
+          "leaf": "e32b66964400b0872144dab380e02f12db7a7022108e5a1dd2d51fc204dc55f8"
+        },
+        {
+          "id": "school:purdue-university",
+          "leaf": "d781c99cfeb866312434f0ce4f16e3af877b0d0686fb57569a17ea4bb8117d20"
+        },
+        {
+          "id": "school:purdue-university:courses",
+          "leaf": "dbbe615cc071dda6146aacbc401f7cd5312ccbe6d4ee6a3d8af717c24bff0a60"
+        },
+        {
+          "id": "school:indus-university",
+          "leaf": "1383ad518c1b89a05e242bb141b19536723a07057f6b8f3ff32fc4a65553bd70"
+        },
+        {
+          "id": "honour:1",
+          "leaf": "14b8d58482760d20eef5ccec9a3a8d79a5fce5cf5f200215b33e63df153ee492"
+        },
+        {
+          "id": "honour:2",
+          "leaf": "887fb4871b5ac31e45859c3d28b28cdb5eb1af14e2b80e1100e4b1c69eb6c5f6"
+        },
+        {
+          "id": "honour:3",
+          "leaf": "3b5298d41f59d88d15fae4936b29c4515755f9b29ae331e88622e6ecc58b2e8f"
+        },
+        {
+          "id": "honour:4",
+          "leaf": "dfeb2dae96924c21b1f3144225162c58edda7d48367b5065c3221fa0695bccc2"
+        },
+        {
+          "id": "honour:5",
+          "leaf": "8794dbbafb3c8fea711133d4b4057ab7bc5433a786efaf8a2a649cdcf7455cbb"
+        },
+        {
+          "id": "honour:6",
+          "leaf": "345baddf9fdf9708516e9a51aa9a269cd1a115387795ed7423ec4955c3c04e94"
+        },
+        {
+          "id": "honour:7",
+          "leaf": "56285011d6a390fa77944f6f43a7e86516973c46bbce16a5f7b812544fbf1145"
+        },
+        {
+          "id": "honour:8",
+          "leaf": "a85185a7ed34763f271e2197920d75f642edb6e1f6e60db3a09b640dd055d0e6"
+        },
+        {
+          "id": "place:winterfell",
+          "leaf": "f4a9e94706f19e66a6299479d5a456a5e7912d64f90a4644d69ddaa946ae746e"
+        },
+        {
+          "id": "place:kings-landing",
+          "leaf": "b534a36420191dbc1be7b815d3d7390ecdc23d50d07e41ba5faf2a4c527eb764"
+        },
+        {
+          "id": "place:riverlands",
+          "leaf": "6a004ce0a59e3b2545ed9511cee691bb9d3b8a9666c82139e27112eae0719ccc"
+        },
+        {
+          "id": "place:dragonstone",
+          "leaf": "f63c2e4c9c9f07bd584dedd322f8a5c84f9aefd9eec4e501d388ae1d5624abf1"
+        },
+        {
+          "id": "place:the-wall",
+          "leaf": "154f56992118cf6a0b7826590e23c0cccc968c5c794dfd3fcf80daf3b8325a1c"
+        },
+        {
+          "id": "place:water-gardens",
+          "leaf": "8815dc6580e9653ef6e61a5a032119fbf683e1c1796e046193653e5eb7a5be06"
+        },
+        {
+          "id": "place:crossroads",
+          "leaf": "261cb0212fe476e8e0692e87f29f93ac8d84797c3a80adade1f4712486343aa1"
+        },
+        {
+          "id": "place:citadel",
+          "leaf": "bb3b79ebd719172a10a3fc61bbbc635ab1cd43cfe3deee2dfca960f3de7f0914"
+        },
+        {
+          "id": "place:braavos",
+          "leaf": "ddc9259990af76d18f592d8818ab59051b5eb06a1eb863e934fb615c11a9719b"
+        },
+        {
+          "id": "place:street-of-steel",
+          "leaf": "1e6dd4c79fa2c9d8ffa34b480281daffcaa1dda29eb11f111c1834f50144e969"
+        },
+        {
+          "id": "place:weirwood",
+          "leaf": "8f8874f91d796ad9858d7e193812525d90c39cedafd593ec7276ad9e94be0644"
+        },
+        {
+          "id": "place:iron-throne",
+          "leaf": "91bd349c526f1e11a2a44468b42a1d3b3cd008390c4b51aad1181e5b86a371b3"
+        }
+      ],
+      "proof": "//AIL3h7EUm1T3UI8BD+DuywJVCE4Wemzei3ygT1CPEglyk1/3md0AUV4NJeHsC2/uBOrnfxCaxKurMhBGfx78wI8QRrDJED8AgwR6f2icvalACD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn8BAq2XyPWV5EKEMJ9zb4p6C4CPEgagnFWB17zr7ROlOtteSpLMBw8tVxqWEynYElULd48g8I8SDMgNeJ512Dr5LGczGfxHRQas4MA/7G0NG4RnJcN/lelAjxBGsMkQLwCBdCXRUi6EJ8AIPf4w0u+QyOKShodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29t"
+    }
+  ],
+  "blocks": {}
+}
