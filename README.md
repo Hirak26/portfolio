@@ -281,7 +281,8 @@ demand.
   changed without every later number changing (`braavos/ledger.ts`). Each number was then
   sent to the public [OpenTimestamps](https://opentimestamps.org) calendars, which commit it
   to a Bitcoin block; the proof of that, and the block's header, are kept beside the entry in
-  `braavos/ledger.json`. It costs nothing, and needs no account, key, contract or coin.
+  `braavos/ledger.json`. It costs nothing, and needs no account, key, contract or coin. The
+  first two entries are in block 978,116, mined on 29 November 2026.
 
   Web3 is not on Hirak's résumé, and the screen says so. What is his here is the checking,
   all of it written from the specifications and run in the visitor's browser: SHA-256

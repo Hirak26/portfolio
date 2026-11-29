@@ -4,7 +4,7 @@
 // Merkle root of the block's transactions, a time, the difficulty target and
 // a nonce. Its hash (SHA-256 twice) must be a number below the target, and
 // the only way to find such a header is to try nonces: at today's difficulty,
-// about 10²⁴ of them. That is what makes a header evidence in itself. Given
+// about 6 × 10²³ of them (2⁷⁹). That is what makes a header evidence in itself. Given
 // one, anybody can check in a millisecond that the work was done, and nobody
 // can make another that says something else without doing the work again.
 

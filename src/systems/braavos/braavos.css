@@ -581,6 +581,7 @@
   background: rgb(11 8 6 / 0.7);
   color: var(--vellum-50);
   font-family: var(--font-text);
+  min-height: 4.4rem;
   font-size: 1.05rem;
   line-height: 1.4;
   resize: vertical;
@@ -617,6 +618,10 @@
 
 .ib-ruling b {
   color: var(--vellum-50);
+}
+
+.ib-ruling sup {
+  font-size: 0.7em;
 }
 
 .ib-climb {

@@ -173,7 +173,11 @@ function Proof({ checked, live, was, onAsk, onForge }: { checked: Checked; live:
   useEffect(() => {
     // (Where there is nothing to ask, because the entry is already sealed or is not yet, the page is ready as it is.)
     if (debug.trouble === 'ask' && (seal || (live && !live.asking))) releaseShutter();
-    if (debug.trouble === 'explorers' && (!seal || Array.isArray(sightings))) releaseShutter();
+    if (debug.trouble === 'explorers' && (!seal || Array.isArray(sightings))) {
+      // (The explorers' answers are the last thing in the proof, below what a photograph of the top would show.)
+      document.getElementById('ib-leaf')?.scrollTo(0, 100_000);
+      releaseShutter();
+    }
   }, [live, sightings, seal]);
 
   return (
@@ -698,9 +702,14 @@ function ForgeLeaf({ found }: { found: ReturnType<typeof audit> }) {
           ) : (
             <>
               <b>✗ The forgery shows.</b> The changed line has another hash, and so has everything above it: the root no longer matches the one in entry {sealing.n}.{' '}
-              {seal
-                ? `To make your version stand you would need a new entry in Bitcoin, dated before today: block ${count(seal.height)} done again, and every block mined since. That is about ${count(since)} block${since === 1 ? '' : 's'}, each about 2^${bitsOfWork(seal.header.work).toFixed(0)} tries.`
-                : 'You could work out a new root and write a new entry, but the calendars already hold the old entry’s number, and Bitcoin will hold it within hours.'}
+              {seal ? (
+                <>
+                  To make your version stand you would need a new entry in Bitcoin, dated before today: block {count(seal.height)} done again, and every block mined since. That is about{' '}
+                  {count(since)} block{since === 1 ? '' : 's'}, each about 2<sup>{bitsOfWork(seal.header.work).toFixed(0)}</sup> tries.
+                </>
+              ) : (
+                'You could work out a new root and write a new entry, but the calendars already hold the old entry’s number, and Bitcoin will hold it within hours.'
+              )}
             </>
           )}
         </p>
