@@ -128,7 +128,8 @@ floor is 80% for this reason.
 - Stills: `?at=<place>&t=40&open` opens a place's system; the Watch also takes
   `&trouble=storm|forced-off|replay`, the raven network `&trouble=burn|war|snow`, and the
   waterworks `&trouble=storm|trip|dark|rags|step|text` with `&rung=<n>` to show its ladder from
-  that rung (the ladder is long and a still cannot scroll).
+  that rung (the ladder is long and a still cannot scroll), and the Kingsroad planner
+  `&trouble=war|reavers|winter|gale`.
 - The waterworks' ladder program is text in `waterworks/program.ts`, compiled when the module
   loads: a mistake in it (an unknown tag, a rung with no output) throws at import, and
   `waterworks.test.ts` holds the station's behaviour under each trouble. Change the program

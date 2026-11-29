@@ -26,6 +26,12 @@ export const systems: Partial<Record<PlaceId, System>> = {
     invitation: 'Fly the ravens',
     load: () => import('./ravens/RavenNetwork'),
   },
+  crossroads: {
+    name: 'The Kingsroad Planner',
+    plain: 'A routing engine that weighs distance against danger',
+    invitation: 'Plan a journey',
+    load: () => import('./kingsroad/Planner'),
+  },
   'water-gardens': {
     name: 'The Waterworks',
     plain: 'A pump station run by ladder logic you can step through',

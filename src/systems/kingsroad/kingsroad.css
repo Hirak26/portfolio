@@ -1,0 +1,361 @@
+/* The Kingsroad planner: the chart on the left, the journey and its choices beside it. */
+
+.kr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.1rem;
+  height: 100%;
+  padding: 0.9rem 1.2rem 1rem;
+}
+
+.kr-chart {
+  min-height: 0;
+}
+
+.kr-chart canvas {
+  display: block;
+  height: 100%;
+  border: 1px solid rgb(184 146 90 / 0.3);
+}
+
+.kr-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  min-width: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 0.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-700) transparent;
+}
+
+.kr-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.kr button,
+.kr select {
+  border: 1px solid rgb(184 146 90 / 0.4);
+  border-radius: 2px;
+  background: rgb(18 13 9 / 0.6);
+  color: var(--vellum-100);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.kr button:hover:not(:disabled),
+.kr select:hover {
+  border-color: var(--brass-300);
+  background: rgb(74 53 34 / 0.6);
+}
+
+.kr select:focus-visible,
+.kr input:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 2px;
+}
+
+.kr h3 {
+  margin: 0 0 0.1rem;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.kr h3 q {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--vellum-300);
+}
+
+/* From, to. */
+
+.kr-ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.kr-ends label span {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.kr-ends select {
+  width: 100%;
+  padding: 0.38rem 0.4rem;
+  font-family: var(--font-text);
+  font-size: 1rem;
+}
+
+.kr-swap {
+  padding: 0.3rem 0.5rem 0.4rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.kr-pick {
+  grid-column: 1 / -1;
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+  color: var(--vellum-300);
+}
+
+.kr-pick button {
+  margin-left: 0.3rem;
+  padding: 0.12rem 0.5rem 0.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+}
+
+.kr-pick button[aria-pressed='true'],
+.kr-rider > button[aria-pressed='true'] {
+  border-color: var(--brass-300);
+  background: var(--brass-500);
+  color: var(--ink);
+}
+
+/* Caution. */
+
+.kr-caution label {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--vellum-100);
+}
+
+.kr-caution b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-300);
+}
+
+.kr-caution input {
+  width: 100%;
+  margin: 0.45rem 0 0.1rem;
+  accent-color: var(--brass-300);
+}
+
+.kr-caution p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vellum-300);
+}
+
+/* The road chosen. */
+
+.kr-verdict {
+  padding: 0.65rem 0.9rem 0.7rem;
+  border: 1px solid rgb(184 146 90 / 0.35);
+  border-left: 3px solid var(--brass-500);
+  background: rgb(18 13 9 / 0.6);
+}
+
+.kr-route {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--vellum-50);
+}
+
+.kr-verdict dl {
+  display: flex;
+  gap: 1.1rem;
+  margin: 0.5rem 0 0;
+}
+
+.kr-verdict dt {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vellum-300);
+}
+
+.kr-verdict dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--vellum-50);
+  font-variant-numeric: tabular-nums;
+}
+
+.kr-verdict dd small {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 400;
+  color: var(--vellum-300);
+}
+
+.kr-verdict div[data-bad] dd {
+  color: var(--ember);
+}
+
+.kr-by {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--vellum-300);
+}
+
+/* The choices, and the troubles: buttons that say what they are. */
+
+.kr-choices,
+.kr-troubles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kr-choices button,
+.kr-troubles button {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.7rem 0.42rem;
+  text-align: left;
+}
+
+.kr-choices b,
+.kr-troubles b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vellum-50);
+}
+
+.kr-choices span,
+.kr-troubles span {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--font-text);
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: var(--vellum-100);
+}
+
+.kr-choices small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  line-height: 1.5;
+  color: var(--vellum-300);
+}
+
+.kr-choices button[aria-pressed='true'] {
+  border-color: var(--vellum-100);
+  background: rgb(74 53 34 / 0.7);
+}
+
+.kr-troubles button[aria-pressed='true'] {
+  border-color: var(--ember);
+  background: rgb(94 16 16 / 0.35);
+}
+
+.kr-troubles span {
+  color: var(--vellum-300);
+}
+
+/* The search, the rider. */
+
+.kr-search,
+.kr-rider p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--vellum-100);
+}
+
+.kr-search b {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--frost);
+}
+
+.kr-rider > button {
+  margin-bottom: 0.4rem;
+  padding: 0.4rem 0.7rem 0.34rem;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.kr-rider ol {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.6;
+  color: var(--ember);
+}
+
+.kr-honest {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.55;
+  color: rgb(199 178 135 / 0.8);
+}
+
+@media (max-width: 62rem) {
+  .kr-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 58rem) {
+  .kr {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
+    padding: 0.7rem 0.8rem 1rem;
+  }
+
+  .kr-chart canvas {
+    width: 100%;
+    height: auto;
+  }
+
+  .kr-side {
+    overflow: visible;
+  }
+}

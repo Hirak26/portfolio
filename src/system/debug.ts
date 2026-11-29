@@ -15,6 +15,7 @@
 //   ?trouble=…   storm | forced-off | replay: open the Watch with that already let in, a while ago
 //                (at the Riverlands: burn | war | snow; at the Water Gardens: storm | trip | dark | rags,
 //                or step, which stops the controller on its next change, or text, which shows the program as written)
+//                (at the Crossroads: war | reavers | winter | gale)
 //   ?rung=12     with the waterworks open: show its ladder from rung 12
 //   ?trace       log what the guide does, and photograph the page when the tour has ended;
 //                ?trace=<passage> photographs it a few seconds into that passage instead
