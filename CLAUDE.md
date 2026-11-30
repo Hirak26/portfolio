@@ -242,7 +242,8 @@ floor is 80% for this reason.
   hands that file to the real file box (the dev server serves it; the built site does not
   have it).
 - A system may be handed `go(place)` (see `SystemProps`) to leave the workshop and fly to
-  another place; the Weirwood uses it for "Fly to the Riverlands" beside an answer.
+  another place; the Weirwood uses it for "Fly to the Riverlands" beside an answer. Over the
+  scroll nothing flies (`over` in `SystemProps` says which it is), and the button reads "Go to".
 - If a screenshot shows old code, the dev server's file watcher has stalled (it did once, on a
   folder created while it was running): compare `curl localhost:5173/src/<file>` with the file,
   and restart the server if they differ.

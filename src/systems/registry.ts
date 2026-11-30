@@ -8,8 +8,10 @@ import type { PlaceId } from '../content/types';
 export interface SystemProps {
   /** Whether the visitor chose to have sound. A system with sound of its own starts muted otherwise. */
   sound: boolean;
-  /** Leave the system and fly to another place on the map. */
+  /** Leave the system and go to another place: a flight on the map, or that place's entry on the scroll. */
   go?(place: PlaceId): void;
+  /** What the workshop stands over. On the scroll nothing flies, so a system must not say that it does. */
+  over?: 'realm' | 'scroll';
 }
 
 export interface System {

@@ -136,7 +136,7 @@ function Face({ woke }: { woke: number }) {
   );
 }
 
-function Sources({ sources, go }: { sources: readonly Source[]; go: ((place: PlaceId) => void) | undefined }) {
+function Sources({ sources, go, flies }: { sources: readonly Source[]; go: ((place: PlaceId) => void) | undefined; flies: boolean }) {
   const best = Math.max(0, ...sources.map((source) => source.score ?? 0));
   // Passages that stand under one heading (the deeds of one post) are listed once, with all their numbers.
   const groups: { heading: string; numbers: number[]; score: number | null; place: PlaceId | undefined }[] = [];
@@ -173,7 +173,7 @@ function Sources({ sources, go }: { sources: readonly Source[]; go: ((place: Pla
               )}
               {place && place.id !== 'weirwood' && go && (
                 <button type="button" onClick={() => go(place.id)}>
-                  Fly to {place.name} <i>{place.plain}</i>
+                  {flies ? 'Fly to' : 'Go to'} {place.name} <i>{place.plain}</i>
                 </button>
               )}
             </div>
@@ -187,7 +187,7 @@ function Sources({ sources, go }: { sources: readonly Source[]; go: ((place: Pla
 /** How many of a question's words are set out one by one beside the answer. A posting pasted whole has hundreds. */
 const MOST_WORDS = 26;
 
-function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undefined }) {
+function Told({ turn, go, flies }: { turn: Turn; go: ((place: PlaceId) => void) | undefined; flies: boolean }) {
   const { answer } = turn;
   // Of a long reading, what is shown is what a reader most wants: the words not found, then the rarest of those that were.
   const read = answer.working.words.filter((word) => word.fate !== 'passed');
@@ -276,7 +276,7 @@ function Told({ turn, go }: { turn: Turn; go: ((place: PlaceId) => void) | undef
         {answer.sources.length > 0 && (
           <>
             <h3>Where it stands in the record</h3>
-            <Sources sources={answer.sources} go={go} />
+            <Sources sources={answer.sources} go={go} flies={flies} />
           </>
         )}
         <p className="wd-took">
@@ -374,7 +374,7 @@ function Trial({ onAsk }: { onAsk(question: string): void }) {
   );
 }
 
-export default function Weirwood({ go }: SystemProps) {
+export default function Weirwood({ go, over }: SystemProps) {
   const raven = useMemo(() => theRaven(), []);
   const ask = (question: string): Turn => {
     const started = performance.now();
@@ -497,7 +497,7 @@ export default function Weirwood({ go }: SystemProps) {
             </form>
 
             {turn ? (
-              <Told turn={turn} go={go} key={turns.length} />
+              <Told turn={turn} go={go} flies={over !== 'scroll'} key={turns.length} />
             ) : (
               <div className="wd-told" data-manner="waiting">
                 <section className="wd-answer">

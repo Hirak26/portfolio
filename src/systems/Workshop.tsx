@@ -61,7 +61,7 @@ export function Workshop(props: { place: PlaceId; placeName: string; over?: 'rea
         </header>
         <div className="workshop-body">
           <Suspense fallback={<p className="workshop-wait">Lighting the beacons…</p>}>
-            <Running sound={sound} {...(go ? { go } : {})} />
+            <Running sound={sound} over={over} {...(go ? { go } : {})} />
           </Suspense>
         </div>
       </div>
