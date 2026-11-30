@@ -336,8 +336,8 @@ demand.
 - [x] **3. The guide** — the hall around the table; the Three-Eyed Raven's narrated tour, aloud or in captions, and his raven
 - [x] **4. Working systems** — the Watch at the Wall, the raven network in the Riverlands, the waterworks at the Water Gardens, the Kingsroad planner at the Crossroads, the White Book at King's Landing, the trial and the flames at Dragonstone
 - [x] **5. The Weirwood** — the Three-Eyed Raven, an assistant that answers from the record by search, with its own trial
-- [ ] **6. Braavos** — the Iron Bank's ledger: the record anchored in Bitcoin, proofs checked in the browser, a line to forge, a witness's coin (built; awaiting the final review)
-- [ ] **7. Polish and launch** — every system opened from the scroll as well as the map; whole job postings read by the raven; an accessibility audit; the share card, icons, sitemap and 404 page (built; awaiting the final review, and then the launch)
+- [x] **6. Braavos** — the Iron Bank's ledger: the record anchored in Bitcoin, proofs checked in the browser, a line to forge, a witness's coin
+- [x] **7. Polish and launch** — every system opened from the scroll as well as the map; whole job postings read by the raven; an accessibility audit; the share card, icons, sitemap and 404 page
 
 ## A note on the theme
 
